@@ -1,0 +1,1475 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CloudOps: Misión Infraestructura v3</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --cyan:#00f5ff;--cyan-dim:#00a8b5;--cyan-dark:#003d42;
+  --red:#ff3d3d;--red-dim:#8b0000;
+  --green:#00ff88;--green-dim:#006633;
+  --yellow:#ffd700;--yellow-dim:#7a6000;
+  --purple:#b060ff;--purple-dim:#3d1a6e;
+  --orange:#ff8c00;
+  --bg:#060c1a;--bg2:#0a1428;--bg3:#0f1e35;--bg4:#142040;
+  --border:#1a3a5c;--border-bright:#1e5a8a;
+  --text:#c8e8ff;--text-dim:#5a8aaa;
+  --font-mono:'Share Tech Mono',monospace;
+  --font-title:'Orbitron',monospace;
+  --font-body:'Exo 2',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden;
+  background-image:radial-gradient(ellipse at 20% 50%,rgba(0,100,200,0.04) 0%,transparent 60%),
+    radial-gradient(ellipse at 80% 20%,rgba(0,200,200,0.03) 0%,transparent 50%);}
+.screen{display:none;width:100%;min-height:100vh;}
+.screen.active{display:flex;}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle 3s infinite;}
+@keyframes twinkle{0%,100%{opacity:0.2;}50%{opacity:1;}}
+
+/* ===== LOBBY ===== */
+#screen-lobby{flex-direction:column;align-items:center;justify-content:center;padding:2rem;z-index:1;position:relative;}
+.lobby-logo{font-family:var(--font-title);font-size:clamp(1.8rem,5vw,3.5rem);font-weight:900;color:var(--cyan);
+  text-shadow:0 0 30px var(--cyan),0 0 60px rgba(0,245,255,0.3);letter-spacing:0.1em;
+  animation:logoGlow 2s ease-in-out infinite alternate;text-align:center;}
+@keyframes logoGlow{from{text-shadow:0 0 20px var(--cyan),0 0 40px rgba(0,245,255,0.2);}
+  to{text-shadow:0 0 40px var(--cyan),0 0 80px rgba(0,245,255,0.5),0 0 120px rgba(0,245,255,0.2);}}
+.lobby-sub{font-family:var(--font-title);font-size:0.9rem;color:var(--yellow);letter-spacing:0.3em;margin-top:0.3rem;text-align:center;}
+.lobby-divider{width:300px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);margin:1.5rem auto;}
+.lobby-container{max-width:680px;width:100%;}
+.lobby-section{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:1.5rem;margin-bottom:1rem;}
+.lobby-section-title{font-family:var(--font-title);font-size:0.8rem;letter-spacing:0.2em;color:var(--cyan);
+  text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem;}
+.lobby-section-title::before{content:'';width:16px;height:1px;background:var(--cyan);}
+.player-count-row{display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem;}
+.player-count-row label{font-size:0.85rem;color:var(--text-dim);flex:1;}
+.count-selector{display:flex;gap:0.5rem;}
+.count-btn{width:40px;height:40px;border-radius:8px;border:2px solid var(--border);background:var(--bg3);
+  color:var(--text-dim);font-family:var(--font-title);font-size:1rem;cursor:pointer;transition:all 0.2s;}
+.count-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,0.08);box-shadow:0 0 12px rgba(0,245,255,0.3);}
+.player-form{display:flex;flex-direction:column;gap:0.8rem;}
+.player-input-row{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;align-items:center;
+  background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:0.8rem 1rem;
+  transition:border-color 0.2s;position:relative;}
+.player-input-row:focus-within{border-color:var(--cyan-dim);}
+.player-num-badge{position:absolute;left:-12px;top:50%;transform:translateY(-50%);
+  width:24px;height:24px;border-radius:50%;background:var(--cyan);color:var(--bg);
+  font-family:var(--font-title);font-size:0.7rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;}
+.lobby-input{background:transparent;border:none;outline:none;color:var(--text);
+  font-family:var(--font-body);font-size:0.9rem;width:100%;padding:0.2rem 0;
+  border-bottom:1px solid var(--border);transition:border-color 0.2s;}
+.lobby-input:focus{border-color:var(--cyan);}
+.lobby-input::placeholder{color:var(--text-dim);font-size:0.82rem;}
+.lobby-input-label{font-size:0.7rem;color:var(--text-dim);margin-bottom:2px;}
+.btn-start-game{margin-top:0.5rem;padding:1rem 3rem;font-family:var(--font-title);font-size:1rem;font-weight:700;
+  letter-spacing:0.15em;background:transparent;border:2px solid var(--cyan);color:var(--cyan);
+  border-radius:8px;cursor:pointer;text-transform:uppercase;position:relative;overflow:hidden;transition:all 0.3s;width:100%;}
+.btn-start-game::before{content:'';position:absolute;inset:0;background:var(--cyan);transform:translateX(-100%);transition:transform 0.3s;z-index:0;}
+.btn-start-game:hover::before{transform:translateX(0);}
+.btn-start-game:hover{color:var(--bg);box-shadow:0 0 30px rgba(0,245,255,0.5);}
+.btn-start-game span{position:relative;z-index:1;}
+.current-players-preview{display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.8rem;}
+.player-chip{background:rgba(0,245,255,0.08);border:1px solid var(--cyan-dim);border-radius:20px;
+  padding:0.3rem 0.8rem;font-size:0.78rem;color:var(--cyan);display:flex;align-items:center;gap:0.4rem;}
+.player-chip-num{width:16px;height:16px;border-radius:50%;background:var(--cyan);color:var(--bg);
+  font-size:0.6rem;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--font-title);}
+
+/* ===== TURN SCREEN ===== */
+#screen-turn{flex-direction:column;align-items:center;justify-content:center;padding:2rem;z-index:1;text-align:center;}
+.turn-glow{font-size:5rem;animation:turnBounce 0.8s ease-in-out infinite alternate;}
+@keyframes turnBounce{from{transform:scale(1);}to{transform:scale(1.1);}}
+.turn-title{font-family:var(--font-title);font-size:clamp(1.5rem,4vw,2.5rem);color:var(--cyan);
+  font-weight:900;margin:1rem 0 0.3rem;animation:logoGlow 1.5s infinite alternate;}
+.turn-name{font-family:var(--font-title);font-size:clamp(1.8rem,5vw,3rem);color:var(--yellow);
+  font-weight:900;margin-bottom:1rem;text-shadow:0 0 20px var(--yellow);}
+.turn-leaderboard{max-width:480px;width:100%;margin:1.5rem auto;}
+.turn-lb-row{display:flex;align-items:center;gap:1rem;background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;padding:0.7rem 1rem;margin-bottom:0.5rem;transition:all 0.5s;}
+.turn-lb-pos{font-family:var(--font-title);font-size:1.2rem;font-weight:700;color:var(--text-dim);width:30px;}
+.turn-lb-pos.p1{color:var(--yellow);}
+.turn-lb-pos.p2{color:var(--text);}
+.turn-lb-pos.p3{color:var(--orange);}
+.turn-lb-username{font-family:var(--font-mono);font-size:0.85rem;color:var(--cyan);flex:1;}
+.turn-lb-name{font-size:0.78rem;color:var(--text-dim);}
+.turn-lb-score{font-family:var(--font-title);font-size:1.1rem;font-weight:700;color:var(--green);}
+.turn-lb-played{font-size:0.68rem;color:var(--text-dim);margin-left:0.5rem;}
+.turn-lb-row.highlight{border-color:var(--cyan);background:rgba(0,245,255,0.06);}
+.btn-play-turn{margin-top:1.5rem;padding:1.1rem 3rem;font-family:var(--font-title);font-size:1.1rem;
+  font-weight:700;letter-spacing:0.15em;background:var(--cyan);border:none;color:var(--bg);
+  border-radius:8px;cursor:pointer;text-transform:uppercase;transition:all 0.3s;
+  box-shadow:0 0 30px rgba(0,245,255,0.4);}
+.btn-play-turn:hover{background:#00dde8;transform:scale(1.05);box-shadow:0 0 50px rgba(0,245,255,0.6);}
+.turn-overtake-badge{font-size:0.8rem;background:rgba(255,215,0,0.15);border:1px solid var(--yellow);
+  color:var(--yellow);padding:0.3rem 0.8rem;border-radius:20px;margin-left:0.5rem;
+  animation:badgePulse 1s ease-in-out infinite alternate;}
+@keyframes badgePulse{from{opacity:0.7;}to{opacity:1;box-shadow:0 0 10px rgba(255,215,0,0.4);}}
+
+/* ===== INTRO ===== */
+#screen-intro{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;position:relative;overflow:hidden;z-index:1;}
+.intro-logo{font-family:var(--font-title);font-size:clamp(2rem,6vw,4.5rem);font-weight:900;color:var(--cyan);
+  text-shadow:0 0 30px var(--cyan),0 0 60px rgba(0,245,255,0.3);letter-spacing:0.1em;animation:logoGlow 2s ease-in-out infinite alternate;}
+.intro-sub{font-family:var(--font-title);font-size:1.1rem;color:var(--yellow);letter-spacing:0.3em;margin-top:0.5rem;text-transform:uppercase;}
+.intro-divider{width:300px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);margin:2rem auto;}
+.character-intro{display:flex;align-items:center;gap:2rem;background:rgba(0,245,255,0.04);border:1px solid var(--border-bright);
+  border-radius:16px;padding:2rem;max-width:750px;margin:1.5rem auto;position:relative;}
+.character-intro::before{content:'';position:absolute;inset:0;border-radius:16px;background:linear-gradient(135deg,rgba(0,245,255,0.05),transparent);pointer-events:none;}
+.avatar-large{width:120px;height:120px;flex-shrink:0;position:relative;}
+.avatar-face{width:100%;height:100%;background:radial-gradient(circle at 40% 35%,#1a3a6e,#060c1a);
+  border-radius:50%;border:3px solid var(--cyan);box-shadow:0 0 25px rgba(0,245,255,0.4);
+  display:flex;align-items:center;justify-content:center;font-size:3.5rem;
+  animation:avatarPulse 3s ease-in-out infinite;}
+@keyframes avatarPulse{0%,100%{box-shadow:0 0 25px rgba(0,245,255,0.4),0 0 0 0 rgba(0,245,255,0.2);}
+  50%{box-shadow:0 0 35px rgba(0,245,255,0.6),0 0 0 10px rgba(0,245,255,0);}}
+.avatar-status{position:absolute;bottom:5px;right:5px;width:18px;height:18px;background:var(--green);
+  border-radius:50%;border:2px solid var(--bg);animation:statusBlink 1.5s ease-in-out infinite;}
+@keyframes statusBlink{0%,100%{opacity:1;}50%{opacity:0.4;}}
+.char-text{text-align:left;}
+.char-name{font-family:var(--font-title);font-size:1.4rem;color:var(--cyan);font-weight:700;}
+.char-title{font-size:0.85rem;color:var(--yellow);letter-spacing:0.2em;margin-bottom:0.8rem;}
+.char-story{font-size:0.95rem;line-height:1.7;color:var(--text);opacity:0.9;}
+.story-box{max-width:700px;margin:1rem auto;background:rgba(10,20,40,0.8);border:1px solid var(--border);
+  border-left:3px solid var(--purple);border-radius:8px;padding:1.2rem 1.5rem;font-size:0.9rem;line-height:1.8;color:var(--text);opacity:0.85;text-align:left;}
+.story-box strong{color:var(--purple);}
+.btn-start{margin-top:2rem;padding:1rem 3rem;font-family:var(--font-title);font-size:1.1rem;font-weight:700;
+  letter-spacing:0.15em;background:transparent;border:2px solid var(--cyan);color:var(--cyan);
+  border-radius:8px;cursor:pointer;text-transform:uppercase;position:relative;overflow:hidden;transition:all 0.3s;}
+.btn-start::before{content:'';position:absolute;inset:0;background:var(--cyan);transform:translateX(-100%);transition:transform 0.3s;z-index:0;}
+.btn-start:hover::before{transform:translateX(0);}
+.btn-start:hover{color:var(--bg);box-shadow:0 0 30px rgba(0,245,255,0.5);}
+.btn-start span{position:relative;z-index:1;}
+
+/* ===== TUTORIAL ===== */
+#screen-tutorial{flex-direction:column;align-items:center;justify-content:center;padding:2rem;z-index:1;}
+.tutorial-container{max-width:800px;width:100%;}
+.tutorial-step{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:1.5rem;
+  margin-bottom:1rem;display:flex;gap:1.5rem;align-items:flex-start;animation:fadeSlide 0.5s ease both;}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.tutorial-step:nth-child(2){animation-delay:0.1s;}
+.tutorial-step:nth-child(3){animation-delay:0.2s;}
+.tutorial-step:nth-child(4){animation-delay:0.3s;}
+.tutorial-step:nth-child(5){animation-delay:0.4s;}
+.tut-icon{font-size:2rem;min-width:50px;text-align:center;background:var(--bg4);border-radius:50%;
+  width:50px;height:50px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border-bright);flex-shrink:0;}
+.tut-content h3{font-family:var(--font-title);font-size:0.95rem;color:var(--cyan);margin-bottom:0.4rem;}
+.tut-content p{font-size:0.88rem;line-height:1.7;color:var(--text);opacity:0.85;}
+.tut-content .tip{margin-top:0.5rem;padding:0.4rem 0.8rem;background:rgba(176,96,255,0.1);
+  border-left:2px solid var(--purple);font-size:0.82rem;color:var(--text-dim);border-radius:0 4px 4px 0;}
+
+/* ===== JUEGO PRINCIPAL ===== */
+#screen-game{flex-direction:column;padding:1rem;min-height:100vh;z-index:1;}
+.game-header{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);
+  border:1px solid var(--border);border-radius:10px;padding:0.8rem 1.2rem;margin-bottom:1rem;position:relative;overflow:hidden;}
+.game-header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
+.header-title{font-family:var(--font-title);font-size:1.2rem;color:var(--cyan);font-weight:700;display:flex;align-items:center;gap:0.8rem;}
+.live-dot{width:8px;height:8px;background:var(--red);border-radius:50%;animation:livePulse 1s ease-in-out infinite;}
+@keyframes livePulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.4);opacity:0.7;}}
+.header-stats{display:flex;gap:1.5rem;align-items:center;}
+.hstat{text-align:center;}
+.hstat-val{font-family:var(--font-title);font-size:1.3rem;font-weight:700;}
+.hstat-lbl{font-size:0.65rem;letter-spacing:0.15em;color:var(--text-dim);}
+.score-val{color:var(--yellow);}
+.uptime-val{color:var(--green);}
+.level-val{color:var(--purple);}
+.current-player-badge{background:rgba(0,245,255,0.08);border:1px solid var(--cyan-dim);
+  border-radius:8px;padding:0.3rem 0.8rem;font-size:0.75rem;color:var(--cyan);font-family:var(--font-mono);}
+.game-body{display:grid;grid-template-columns:280px 1fr 280px;gap:1rem;flex:1;}
+.char-panel{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1rem;
+  display:flex;flex-direction:column;gap:0.8rem;position:relative;overflow:hidden;}
+.char-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:60px;
+  background:linear-gradient(180deg,rgba(0,245,255,0.05),transparent);pointer-events:none;}
+.char-avatar{display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding-bottom:0.8rem;border-bottom:1px solid var(--border);}
+.avatar-mid{width:80px;height:80px;border-radius:50%;border:2px solid var(--cyan);box-shadow:0 0 20px rgba(0,245,255,0.3);
+  display:flex;align-items:center;justify-content:center;font-size:2.5rem;
+  background:radial-gradient(circle at 40% 35%,#1a3a6e,#060c1a);animation:avatarPulse 3s ease-in-out infinite;}
+.char-name-sm{font-family:var(--font-title);font-size:0.85rem;color:var(--cyan);font-weight:700;text-align:center;}
+.char-mood{font-size:0.75rem;color:var(--text-dim);text-align:center;min-height:1.5rem;transition:color 0.5s;}
+.speech-bubble{background:var(--bg3);border:1px solid var(--cyan-dim);border-radius:10px;padding:0.8rem;
+  font-size:0.82rem;line-height:1.6;color:var(--text);position:relative;min-height:80px;transition:all 0.3s;}
+.speech-bubble::before{content:'▲';position:absolute;top:-12px;left:20px;color:var(--cyan-dim);font-size:0.8rem;}
+.speech-bubble strong{color:var(--cyan);}
+.char-xp{margin-top:0.3rem;}
+.xp-label{display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-dim);margin-bottom:4px;}
+.xp-bar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));border-radius:3px;transition:width 0.6s ease;width:0%;}
+.skills-list{border-top:1px solid var(--border);padding-top:0.8rem;}
+.skills-title{font-size:0.72rem;letter-spacing:0.15em;color:var(--text-dim);margin-bottom:0.5rem;text-transform:uppercase;}
+.skill-item{display:flex;align-items:center;gap:0.5rem;font-size:0.78rem;color:var(--text-dim);padding:0.25rem 0;transition:color 0.3s;}
+.skill-item.unlocked{color:var(--green);}
+.skill-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background 0.3s;}
+.skill-item.unlocked .skill-dot{background:var(--green);}
+.center-panel{display:flex;flex-direction:column;gap:1rem;}
+.metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0.8rem;}
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:0.8rem 1rem;
+  position:relative;overflow:hidden;transition:border-color 0.3s,box-shadow 0.3s;}
+.metric-card.critical{border-color:var(--red);box-shadow:0 0 10px rgba(255,61,61,0.4);}
+.metric-card.warning{border-color:var(--yellow);box-shadow:0 0 8px rgba(255,215,0,0.2);}
+.m-label{font-size:0.7rem;letter-spacing:0.1em;color:var(--text-dim);margin-bottom:0.4rem;text-transform:uppercase;}
+.m-value{font-family:var(--font-title);font-size:1.5rem;font-weight:700;color:var(--cyan);margin-bottom:0.4rem;transition:color 0.3s;}
+.m-bar{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden;}
+.m-fill{height:100%;border-radius:3px;transition:width 0.5s ease,background 0.5s;}
+.fill-cpu{background:var(--red);}
+.fill-ram{background:var(--purple);}
+.fill-net{background:var(--cyan);}
+.m-sub{font-size:0.7rem;color:var(--text-dim);margin-top:0.3rem;}
+.status-bar{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:0.7rem 1rem;display:flex;align-items:center;gap:1rem;}
+.sys-status{font-family:var(--font-title);font-size:1rem;font-weight:700;display:flex;align-items:center;gap:0.5rem;}
+.status-indicator{width:12px;height:12px;border-radius:50%;transition:background 0.5s;}
+.status-info{font-size:0.78rem;color:var(--text-dim);flex:1;}
+.users-count{font-family:var(--font-title);font-size:0.9rem;color:var(--green);display:flex;align-items:center;gap:0.4rem;}
+.incident-panel{background:var(--bg2);border:2px solid var(--border);border-radius:12px;padding:1rem;
+  position:relative;overflow:hidden;min-height:160px;transition:border-color 0.3s;}
+.incident-panel.active{border-color:var(--red);animation:incidentGlow 1s ease-in-out infinite alternate;}
+@keyframes incidentGlow{from{box-shadow:none;}to{box-shadow:0 0 20px rgba(255,61,61,0.25);}}
+.incident-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.8rem;}
+.incident-tag{font-family:var(--font-title);font-size:0.7rem;letter-spacing:0.15em;padding:0.3rem 0.8rem;
+  border-radius:4px;font-weight:700;background:rgba(255,61,61,0.15);color:var(--red);border:1px solid rgba(255,61,61,0.3);display:flex;align-items:center;gap:0.4rem;}
+.incident-tag.stable{background:rgba(0,255,136,0.1);color:var(--green);border-color:rgba(0,255,136,0.3);}
+.countdown{font-family:var(--font-title);font-size:0.85rem;color:var(--yellow);font-weight:700;}
+.countdown.urgent{color:var(--red);animation:countPulse 0.5s ease-in-out infinite alternate;}
+@keyframes countPulse{from{opacity:1;}to{opacity:0.4;}}
+.incident-title{font-family:var(--font-title);font-size:1rem;color:var(--red);font-weight:700;margin-bottom:0.5rem;min-height:1.3rem;}
+.incident-desc{font-size:0.82rem;line-height:1.7;color:var(--text);opacity:0.85;margin-bottom:0.5rem;min-height:2.5rem;}
+.incident-hint{font-size:0.75rem;background:rgba(176,96,255,0.08);border-left:2px solid var(--purple-dim);padding:0.4rem 0.7rem;border-radius:0 4px 4px 0;color:var(--text-dim);}
+.incident-hint strong{color:var(--purple);}
+.incident-admin{font-size:0.82rem;background:rgba(0,255,136,0.08);border-left:2px solid var(--green);padding:0.5rem 0.7rem;border-radius:0 4px 4px 0;color:var(--green);margin-top:0.6rem;}
+.timer-bar{height:4px;background:var(--bg4);border-radius:2px;margin-top:0.8rem;overflow:hidden;}
+.timer-fill{height:100%;background:var(--yellow);border-radius:2px;transition:width 0.1s linear,background 0.3s;}
+.actions-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.6rem;}
+.action-btn{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:0.7rem 0.5rem;
+  cursor:pointer;transition:all 0.2s;text-align:center;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;gap:0.3rem;}
+.action-btn:disabled{opacity:0.4;cursor:not-allowed;pointer-events:none;}
+.action-btn::before{content:'';position:absolute;inset:0;background:var(--cyan);transform:translateY(100%);transition:transform 0.2s;z-index:0;opacity:0.1;}
+.action-btn:hover:not(:disabled)::before{transform:translateY(0);}
+.action-btn:hover:not(:disabled){border-color:var(--cyan-dim);box-shadow:0 0 12px rgba(0,245,255,0.2);transform:translateY(-2px);}
+.action-btn:active:not(:disabled){transform:scale(0.97);}
+.action-btn.correct-flash{border-color:var(--green)!important;background:rgba(0,255,136,0.15)!important;}
+.action-btn.wrong-flash{border-color:var(--red)!important;background:rgba(255,61,61,0.15)!important;}
+@keyframes wrongShake{0%,100%{transform:translateX(0);}25%,75%{transform:translateX(-4px);}50%{transform:translateX(4px);}}
+.action-btn.wrong-flash{animation:wrongShake 0.3s ease;}
+.action-icon{font-size:1.3rem;z-index:1;}
+.action-name{font-family:var(--font-title);font-size:0.68rem;color:var(--text);z-index:1;line-height:1.2;text-align:center;}
+.action-shortcut{font-size:0.62rem;color:var(--text-dim);z-index:1;border:1px solid var(--border);border-radius:3px;padding:0 4px;font-family:var(--font-mono);}
+.right-panel{display:flex;flex-direction:column;gap:1rem;}
+.edu-card{background:var(--bg2);border:1px solid var(--border-bright);border-radius:12px;padding:1rem;border-top:2px solid var(--cyan);}
+.edu-title{font-family:var(--font-title);font-size:0.75rem;letter-spacing:0.15em;color:var(--cyan);
+  margin-bottom:0.7rem;text-transform:uppercase;display:flex;align-items:center;gap:0.5rem;}
+.edu-title::after{content:'📚';}
+.edu-content{font-size:0.8rem;line-height:1.7;color:var(--text);opacity:0.85;min-height:60px;transition:all 0.4s;}
+.edu-keyword{color:var(--yellow);font-weight:600;}
+.edu-tags{display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.7rem;}
+.edu-tag{font-size:0.65rem;padding:0.2rem 0.6rem;background:rgba(0,245,255,0.08);border:1px solid rgba(0,245,255,0.2);border-radius:20px;color:var(--cyan-dim);font-family:var(--font-mono);}
+.logs-panel{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:0.8rem;flex:1;
+  min-height:150px;max-height:220px;overflow-y:auto;font-family:var(--font-mono);font-size:0.72rem;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+.logs-panel::-webkit-scrollbar{width:4px;}
+.logs-panel::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+.log-line{padding:0.2rem 0;border-bottom:1px solid rgba(255,255,255,0.03);display:flex;gap:0.5rem;word-break:break-word;}
+.log-time{color:var(--text-dim);flex-shrink:0;}
+.log-msg{flex:1;}
+.log-info .log-msg{color:var(--cyan-dim);}
+.log-success .log-msg{color:var(--green);}
+.log-error .log-msg{color:var(--red);}
+.log-warn .log-msg{color:var(--yellow);}
+.log-system .log-msg{color:var(--purple);}
+.streak-panel{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:0.8rem;display:flex;align-items:center;justify-content:space-between;}
+.streak-info{font-size:0.75rem;color:var(--text-dim);}
+.streak-val{font-family:var(--font-title);font-size:1.8rem;font-weight:700;color:var(--yellow);text-shadow:0 0 15px rgba(255,215,0,0.4);}
+
+/* WRONG ANSWER OVERLAY */
+.wrong-overlay{position:fixed;inset:0;background:rgba(6,12,26,0.92);z-index:600;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.wrong-overlay.show{display:flex;}
+.wrong-box{background:var(--bg2);border:2px solid var(--red);border-radius:20px;padding:2rem;
+  max-width:520px;width:90%;text-align:center;animation:wrongBoxIn 0.4s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes wrongBoxIn{from{transform:scale(0.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.wrong-box-title{font-family:var(--font-title);font-size:1.3rem;color:var(--red);margin-bottom:0.5rem;}
+.wrong-box-correct{font-size:0.9rem;color:var(--text-dim);margin-bottom:1rem;}
+.wrong-box-correct strong{color:var(--green);font-size:1.1rem;}
+.wrong-box-edu{background:var(--bg3);border-left:3px solid var(--cyan);border-radius:0 10px 10px 0;
+  padding:1rem 1.2rem;text-align:left;font-size:0.85rem;line-height:1.8;color:var(--text);margin-bottom:1rem;}
+.wrong-box-edu strong{color:var(--cyan);}
+.wrong-box-timer{font-family:var(--font-title);font-size:0.8rem;color:var(--text-dim);margin-bottom:0.8rem;}
+.wrong-box-timer span{color:var(--yellow);}
+.btn-understood{padding:0.8rem 2rem;font-family:var(--font-title);font-size:0.9rem;background:var(--red);
+  color:white;border:none;border-radius:8px;cursor:pointer;letter-spacing:0.1em;transition:all 0.2s;}
+.btn-understood:hover{background:#ff6060;transform:scale(1.04);}
+
+/* GAME OVER */
+#screen-gameover{flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem;z-index:1;}
+.go-title{font-family:var(--font-title);font-size:3rem;font-weight:900;color:var(--red);animation:goGlow 1s ease-in-out infinite alternate;}
+@keyframes goGlow{from{text-shadow:0 0 20px var(--red);}to{text-shadow:0 0 50px var(--red),0 0 80px rgba(255,61,61,0.3);}}
+.go-char{font-size:4rem;margin:1rem 0;}
+.go-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;max-width:500px;margin:1.5rem auto;}
+.go-stat{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:1rem;}
+.go-stat-val{font-family:var(--font-title);font-size:1.8rem;font-weight:700;color:var(--cyan);}
+.go-stat-lbl{font-size:0.72rem;color:var(--text-dim);margin-top:0.3rem;letter-spacing:0.1em;}
+.go-message{max-width:500px;background:var(--bg2);border:1px solid var(--border-bright);border-left:3px solid var(--cyan);
+  border-radius:8px;padding:1rem 1.5rem;font-size:0.9rem;line-height:1.7;margin:1rem auto;text-align:left;}
+.achievements{max-width:500px;margin:1rem auto;display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center;}
+.achievement{background:rgba(176,96,255,0.1);border:1px solid var(--purple-dim);border-radius:20px;padding:0.4rem 1rem;font-size:0.78rem;color:var(--purple);}
+.btn-restart{margin-top:1.5rem;padding:0.9rem 2.5rem;font-family:var(--font-title);font-size:1rem;font-weight:700;
+  background:var(--red);color:white;border:none;border-radius:8px;cursor:pointer;letter-spacing:0.1em;transition:all 0.3s;}
+.btn-restart:hover{background:#ff6060;transform:scale(1.05);box-shadow:0 0 25px rgba(255,61,61,0.5);}
+
+/* ===== PODIO ===== */
+#screen-podium{flex-direction:column;align-items:center;justify-content:center;padding:2rem;z-index:1;text-align:center;}
+.podium-title{font-family:var(--font-title);font-size:clamp(1.8rem,5vw,3rem);font-weight:900;color:var(--yellow);
+  text-shadow:0 0 30px var(--yellow),0 0 60px rgba(255,215,0,0.3);animation:logoGlow 2s infinite alternate;
+  margin-bottom:0.5rem;}
+.podium-sub{font-size:0.9rem;color:var(--text-dim);letter-spacing:0.2em;margin-bottom:2rem;}
+.podium-stage{display:flex;align-items:flex-end;justify-content:center;gap:0.5rem;margin:1.5rem auto;max-width:600px;}
+.podium-col{display:flex;flex-direction:column;align-items:center;gap:0.5rem;}
+.podium-avatar{font-size:2.5rem;animation:podiumBounce 1s ease-in-out infinite alternate;}
+@keyframes podiumBounce{from{transform:translateY(0);}to{transform:translateY(-8px);}}
+.podium-player-name{font-family:var(--font-title);font-size:0.75rem;color:var(--text);text-align:center;max-width:100px;word-break:break-word;}
+.podium-username{font-family:var(--font-mono);font-size:0.65rem;color:var(--text-dim);}
+.podium-score{font-family:var(--font-title);font-size:1rem;font-weight:700;}
+.podium-block{border-radius:8px 8px 0 0;width:140px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-title);font-size:2rem;font-weight:900;position:relative;overflow:hidden;}
+.podium-block::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,0.08),transparent);}
+.podium-block-1{background:linear-gradient(180deg,#b8860b,#7a5c00);border:2px solid var(--yellow);
+  height:130px;box-shadow:0 0 30px rgba(255,215,0,0.4);}
+.podium-block-2{background:linear-gradient(180deg,#708090,#3a4050);border:2px solid #aaa;
+  height:100px;box-shadow:0 0 15px rgba(180,180,180,0.3);}
+.podium-block-3{background:linear-gradient(180deg,#8B5E3C,#5a3a20);border:2px solid var(--orange);
+  height:75px;box-shadow:0 0 15px rgba(255,140,0,0.2);}
+.podium-col-1 .podium-avatar{animation-delay:0s;}
+.podium-col-2 .podium-avatar{animation-delay:0.3s;}
+.podium-col-3 .podium-avatar{animation-delay:0.6s;}
+.podium-leaderboard{max-width:500px;width:100%;margin:1.5rem auto 0;}
+.podium-lb-title{font-family:var(--font-title);font-size:0.75rem;letter-spacing:0.2em;color:var(--cyan);
+  text-transform:uppercase;margin-bottom:1rem;text-align:left;display:flex;align-items:center;gap:0.5rem;}
+.podium-lb-title::before{content:'';width:16px;height:1px;background:var(--cyan);}
+.podium-lb-row{display:flex;align-items:center;gap:1rem;background:var(--bg2);border:1px solid var(--border);
+  border-radius:10px;padding:0.8rem 1rem;margin-bottom:0.5rem;transition:all 0.8s cubic-bezier(0.34,1.2,0.64,1);}
+.podium-lb-row.overtake{animation:overtakeFlash 0.6s ease;}
+@keyframes overtakeFlash{0%{background:rgba(255,215,0,0.3);border-color:var(--yellow);}100%{}}
+.podium-lb-pos{font-family:var(--font-title);font-size:1.3rem;font-weight:700;width:35px;}
+.podium-lb-info{flex:1;text-align:left;}
+.podium-lb-uname{font-family:var(--font-mono);font-size:0.85rem;color:var(--cyan);}
+.podium-lb-pname{font-size:0.72rem;color:var(--text-dim);}
+.podium-lb-score{font-family:var(--font-title);font-size:1.2rem;font-weight:700;color:var(--green);}
+.podium-lb-stats{font-size:0.68rem;color:var(--text-dim);margin-top:2px;}
+.btn-play-again{margin-top:1.5rem;padding:1rem 2.5rem;font-family:var(--font-title);font-size:1rem;font-weight:700;
+  background:transparent;border:2px solid var(--cyan);color:var(--cyan);border-radius:8px;cursor:pointer;
+  letter-spacing:0.1em;transition:all 0.3s;position:relative;overflow:hidden;}
+.btn-play-again::before{content:'';position:absolute;inset:0;background:var(--cyan);transform:translateX(-100%);transition:transform 0.3s;z-index:0;}
+.btn-play-again:hover::before{transform:translateX(0);}
+.btn-play-again:hover{color:var(--bg);}
+.btn-play-again span{position:relative;z-index:1;}
+.confetti-piece{position:fixed;top:-20px;width:10px;height:10px;border-radius:2px;animation:confettiFall linear forwards;z-index:2000;pointer-events:none;}
+@keyframes confettiFall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+/* FEEDBACK TOAST */
+.feedback-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0.8);background:rgba(10,20,40,0.97);
+  border-radius:16px;padding:1.5rem 2.5rem;text-align:center;z-index:999;pointer-events:none;opacity:0;
+  transition:opacity 0.25s,transform 0.25s;border:2px solid transparent;min-width:300px;backdrop-filter:blur(10px);}
+.feedback-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+.feedback-toast.success{border-color:var(--green);}
+.feedback-toast.error{border-color:var(--red);}
+.ft-emoji{font-size:2.5rem;display:block;margin-bottom:0.5rem;}
+.ft-title{font-family:var(--font-title);font-size:1.2rem;font-weight:700;margin-bottom:0.3rem;}
+.ft-title.success{color:var(--green);}
+.ft-title.error{color:var(--red);}
+.ft-msg{font-size:0.82rem;color:var(--text-dim);}
+.ft-points{font-family:var(--font-title);font-size:1.5rem;font-weight:700;margin-top:0.5rem;}
+.ft-points.pos{color:var(--green);}
+.ft-points.neg{color:var(--red);}
+.section-title{font-family:var(--font-title);font-size:0.7rem;letter-spacing:0.2em;color:var(--text-dim);
+  text-transform:uppercase;margin-bottom:0.6rem;display:flex;align-items:center;gap:0.5rem;}
+.section-title::before{content:'';width:20px;height:1px;background:var(--text-dim);}
+@keyframes slideIn{from{transform:translateY(-5px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.animate-in{animation:slideIn 0.4s ease both;}
+.levelup-popup{position:fixed;top:20%;left:50%;transform:translateX(-50%) scale(0);
+  background:linear-gradient(135deg,var(--purple-dim),var(--bg2));border:2px solid var(--purple);
+  border-radius:16px;padding:1.5rem 2.5rem;text-align:center;z-index:1000;pointer-events:none;
+  opacity:0;transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);}
+.levelup-popup.show{opacity:1;transform:translateX(-50%) scale(1);}
+.levelup-popup h2{font-family:var(--font-title);color:var(--purple);font-size:1.3rem;}
+.levelup-popup p{font-size:0.85rem;color:var(--text-dim);margin-top:0.3rem;}
+.pause-overlay{position:fixed;inset:0;background:rgba(6,12,26,0.85);z-index:500;display:none;
+  align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.pause-overlay.show{display:flex;}
+.pause-box{background:var(--bg2);border:2px solid var(--cyan);border-radius:20px;padding:2.5rem;text-align:center;}
+.pause-box h2{font-family:var(--font-title);color:var(--cyan);font-size:1.8rem;margin-bottom:0.5rem;}
+.pause-box p{color:var(--text-dim);font-size:0.9rem;margin-bottom:1.5rem;}
+.pause-btns{display:flex;gap:1rem;justify-content:center;}
+.btn-pause-action{padding:0.7rem 2rem;font-family:var(--font-title);font-size:0.9rem;border-radius:8px;cursor:pointer;border:2px solid;transition:all 0.2s;}
+.btn-resume{background:transparent;border-color:var(--cyan);color:var(--cyan);}
+.btn-resume:hover{background:var(--cyan);color:var(--bg);}
+.btn-quit{background:transparent;border-color:var(--red);color:var(--red);}
+.btn-quit:hover{background:var(--red);color:white;}
+@media(max-width:1100px){.game-body{grid-template-columns:240px 1fr 240px;}}
+@media(max-width:900px){.game-body{grid-template-columns:1fr;grid-template-rows:auto;}.char-panel{flex-direction:row;flex-wrap:wrap;}.actions-grid{grid-template-columns:repeat(3,1fr);}.metrics-row{grid-template-columns:repeat(2,1fr);}}
+.dev-footer{position:fixed;bottom:0;left:0;right:0;background:rgba(6,12,26,0.92);border-top:1px solid var(--border);
+  text-align:center;padding:0.35rem 1rem;font-family:var(--font-mono);font-size:0.68rem;color:var(--text-dim);letter-spacing:0.08em;z-index:500;backdrop-filter:blur(6px);}
+.dev-footer strong{color:var(--cyan);}
+.dev-footer .sep{color:var(--border-bright);margin:0 0.5rem;}
+.pause-btn{font-family:var(--font-title);font-size:0.75rem;letter-spacing:0.1em;padding:0.4rem 1rem;background:transparent;
+  border:1px solid var(--border);color:var(--text-dim);border-radius:6px;cursor:pointer;transition:all 0.2s;}
+.pause-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+.diff-badge{font-family:var(--font-title);font-size:0.65rem;letter-spacing:0.1em;padding:0.2rem 0.6rem;border-radius:4px;font-weight:700;}
+.diff-easy{background:rgba(0,255,136,0.1);color:var(--green);border:1px solid rgba(0,255,136,0.3);}
+.diff-med{background:rgba(255,215,0,0.1);color:var(--yellow);border:1px solid rgba(255,215,0,0.3);}
+.diff-hard{background:rgba(255,61,61,0.1);color:var(--red);border:1px solid rgba(255,61,61,0.3);}
+.music-toggle{position:fixed;top:12px;right:12px;z-index:800;background:rgba(10,20,40,0.8);border:1px solid var(--border);
+  border-radius:8px;padding:0.4rem 0.8rem;cursor:pointer;font-size:0.75rem;color:var(--text-dim);
+  font-family:var(--font-mono);transition:all 0.2s;backdrop-filter:blur(6px);}
+.music-toggle:hover{border-color:var(--cyan);color:var(--cyan);}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<button class="music-toggle" id="musicToggle" onclick="toggleMusic()">🔇 SFX OFF</button>
+
+<!-- TOAST -->
+<div class="feedback-toast" id="toast">
+  <span class="ft-emoji" id="toastEmoji"></span>
+  <div class="ft-title" id="toastTitle"></div>
+  <div class="ft-msg" id="toastMsg"></div>
+  <div class="ft-points" id="toastPts"></div>
+</div>
+<!-- LEVEL UP -->
+<div class="levelup-popup" id="levelupPopup"><h2>⬆️ LEVEL UP!</h2><p id="levelupText"></p></div>
+<!-- PAUSA -->
+<div class="pause-overlay" id="pauseOverlay">
+  <div class="pause-box">
+    <h2>⏸ PAUSA</h2><p>La infraestructura espera... no demasiado.</p>
+    <div class="pause-btns">
+      <button class="btn-pause-action btn-resume" onclick="resumeGame()">▶ CONTINUAR</button>
+      <button class="btn-pause-action btn-quit" onclick="quitToMenu()">⏹ SALIR</button>
+    </div>
+  </div>
+</div>
+<!-- WRONG ANSWER OVERLAY -->
+<div class="wrong-overlay" id="wrongOverlay">
+  <div class="wrong-box">
+    <div class="wrong-box-title">❌ Acción Incorrecta</div>
+    <div class="wrong-box-correct">La respuesta correcta era: <strong id="correctActionName"></strong></div>
+    <div class="wrong-box-edu" id="wrongEduContent"></div>
+    <div class="wrong-box-timer">Continúa en <span id="wrongCountdown">5</span>s o</div>
+    <button class="btn-understood" onclick="closeWrongOverlay()">✅ Entendido, siguiente</button>
+  </div>
+</div>
+
+<!-- ===== LOBBY ===== -->
+<div class="screen active" id="screen-lobby">
+  <div class="lobby-logo">☁️ CloudOps</div>
+  <div class="lobby-sub">Misión: Infraestructura — Multiplayer</div>
+  <div class="lobby-divider"></div>
+  <div class="lobby-container">
+    <div class="lobby-section">
+      <div class="lobby-section-title">¿Cuántos jugadores?</div>
+      <div class="player-count-row">
+        <label>Selecciona el número de jugadores para esta sesión:</label>
+        <div class="count-selector" id="countSelector">
+          <button class="count-btn active" onclick="setPlayerCount(1)">1</button>
+          <button class="count-btn" onclick="setPlayerCount(2)">2</button>
+          <button class="count-btn" onclick="setPlayerCount(3)">3</button>
+          <button class="count-btn" onclick="setPlayerCount(4)">4</button>
+          <button class="count-btn" onclick="setPlayerCount(5)">5</button>
+          <button class="count-btn" onclick="setPlayerCount(6)">6</button>
+        </div>
+      </div>
+    </div>
+    <div class="lobby-section">
+      <div class="lobby-section-title">Registro de jugadores</div>
+      <div class="player-form" id="playerForm"></div>
+    </div>
+    <button class="btn-start-game" onclick="startLobby()"><span>⚡ INICIAR SESIÓN MULTIPLAYER</span></button>
+  </div>
+</div>
+
+<!-- ===== TURN SCREEN ===== -->
+<div class="screen" id="screen-turn">
+  <div class="turn-glow" id="turnGlow">🎮</div>
+  <div class="turn-title">ES EL TURNO DE</div>
+  <div class="turn-name" id="turnName">JUGADOR</div>
+  <div style="font-size:0.85rem;color:var(--text-dim);margin-bottom:1rem;" id="turnUsername"></div>
+  <div class="turn-leaderboard" id="turnLeaderboard"></div>
+  <button class="btn-play-turn" onclick="startCurrentTurn()">🚀 JUGAR MI TURNO</button>
+  <div style="font-size:0.78rem;color:var(--text-dim);margin-top:1rem;">Los incidentes serán aleatorios y diferentes a los anteriores jugadores</div>
+</div>
+
+<!-- ===== INTRO (per-player briefing) ===== -->
+<div class="screen" id="screen-intro">
+  <div class="intro-logo">☁️ CloudOps</div>
+  <div class="intro-sub">Misión: Infraestructura</div>
+  <div class="intro-divider"></div>
+  <div class="character-intro">
+    <div class="avatar-large"><div class="avatar-face">🤖</div><div class="avatar-status"></div></div>
+    <div class="char-text">
+      <div class="char-name">NEXO — IA Asistente</div>
+      <div class="char-title">// DevOps Intelligence Unit v3.7</div>
+      <p class="char-story">Hola, ingeniero. Soy <strong>NEXO</strong>, tu inteligencia artificial de operaciones cloud. Fui creado por el equipo de infraestructura de <strong>NovaCorp</strong>. Hoy necesito a alguien con criterio real: <em>tú</em>.</p>
+    </div>
+  </div>
+  <div class="story-box">📖 <strong>LA HISTORIA:</strong> Son las 2:47 AM del viernes. NovaCorp maneja los servidores de salud, transacciones bancarias y logística de toda Latinoamérica. De repente, los sistemas comienzan a <strong>fallar en cascada</strong>. El equipo senior está dormido, el CTO está en un vuelo a Tokio. Eres el único ingeniero disponible. <strong>¿Puedes mantener la infraestructura viva?</strong></div>
+  <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;">
+    <button class="btn-start" onclick="startGame()"><span>🚀 COMENZAR MISIÓN</span></button>
+  </div>
+</div>
+
+<!-- ===== JUEGO ===== -->
+<div class="screen" id="screen-game">
+  <div class="game-header">
+    <div class="header-title"><div class="live-dot"></div>☁️ CLOUDOPS</div>
+    <div style="display:flex;align-items:center;gap:0.8rem;">
+      <div class="current-player-badge" id="currentPlayerBadge">👤 —</div>
+      <div style="font-size:0.7rem;color:var(--text-dim);font-family:var(--font-mono);" id="gameTime">00:00:00</div>
+      <button class="pause-btn" onclick="toggleAdminPrompt()">🔒 ADMIN</button>
+      <button class="pause-btn" onclick="togglePause()">⏸ PAUSA</button>
+    </div>
+    <div class="header-stats">
+      <div class="hstat"><div class="hstat-val score-val" id="scoreVal">0</div><div class="hstat-lbl">SCORE</div></div>
+      <div class="hstat"><div class="hstat-val level-val" id="levelVal">1</div><div class="hstat-lbl">NIVEL</div></div>
+      <div class="hstat"><div class="hstat-val uptime-val" id="uptimeVal">100%</div><div class="hstat-lbl">UPTIME</div></div>
+    </div>
+  </div>
+  <div class="game-body">
+    <div class="char-panel">
+      <div class="char-avatar">
+        <div class="avatar-mid" id="charAvatar">🤖</div>
+        <div class="char-name-sm">NEXO — DevOps AI</div>
+        <div class="char-mood" id="charMood">Sistemas estables...</div>
+      </div>
+      <div class="speech-bubble" id="speechBubble"><strong>Hola, ingeniero.</strong> Estoy monitoreando 47 servicios en producción. Todo parece tranquilo por ahora... pero no durará.</div>
+      <div class="char-xp">
+        <div class="xp-label"><span>Experiencia DevOps</span><span id="xpText">0 XP</span></div>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      </div>
+      <div class="skills-list">
+        <div class="skills-title">// habilidades desbloqueadas</div>
+        <div class="skill-item" id="skill-k8s"><div class="skill-dot"></div>Kubernetes Basics</div>
+        <div class="skill-item" id="skill-docker"><div class="skill-dot"></div>Docker Containers</div>
+        <div class="skill-item" id="skill-cicd"><div class="skill-dot"></div>CI/CD Pipelines</div>
+        <div class="skill-item" id="skill-lb"><div class="skill-dot"></div>Load Balancing</div>
+        <div class="skill-item" id="skill-db"><div class="skill-dot"></div>Database Ops</div>
+        <div class="skill-item" id="skill-sec"><div class="skill-dot"></div>Cloud Security</div>
+      </div>
+    </div>
+    <div class="center-panel">
+      <div class="metrics-row">
+        <div class="metric-card" id="mcpu"><div class="m-label">CPU Usage</div><div class="m-value" id="cpuVal">42%</div><div class="m-bar"><div class="m-fill fill-cpu" id="cpuBar" style="width:42%"></div></div><div class="m-sub">us-east-1 cluster</div></div>
+        <div class="metric-card" id="mram"><div class="m-label">RAM Usage</div><div class="m-value" id="ramVal">58%</div><div class="m-bar"><div class="m-fill fill-ram" id="ramBar" style="width:58%"></div></div><div class="m-sub">32 GB disponible</div></div>
+        <div class="metric-card" id="mnet"><div class="m-label">Red / Latencia</div><div class="m-value" id="netVal">24ms</div><div class="m-bar"><div class="m-fill fill-net" id="netBar" style="width:24%"></div></div><div class="m-sub">Inter-region</div></div>
+      </div>
+      <div class="status-bar">
+        <div class="sys-status"><div class="status-indicator" id="statusDot" style="background:var(--green)"></div><span id="statusText" style="color:var(--green)">SISTEMA ESTABLE</span></div>
+        <div class="status-info" id="statusInfo">Todos los servicios operativos</div>
+        <div class="users-count">👥 <span id="usersVal">1,247</span> usuarios online</div>
+      </div>
+      <div class="incident-panel" id="incidentPanel">
+        <div class="incident-header">
+          <div class="incident-tag stable" id="incidentTag">⬤ SISTEMA ESTABLE</div>
+          <div class="countdown" id="countdown">--</div>
+        </div>
+        <div class="incident-title" id="incidentTitle">Esperando eventos de producción...</div>
+        <div class="incident-desc" id="incidentDesc">Todos los sistemas nominales. NEXO está monitoreando la infraestructura.</div>
+        <div class="incident-hint" id="incidentHint"><strong>📡 NEXO:</strong> Mantente alerta. Los incidentes en producción no avisan.</div>
+        <div class="incident-admin" id="incidentAdmin" style="display:none;"></div>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+      </div>
+      <div class="section-title">// acciones disponibles</div>
+      <div class="actions-grid">
+        <button class="action-btn" id="btn-restart" onclick="doAction('restart')"><span class="action-icon">🔄</span><span class="action-name">Reiniciar Pod</span><span class="action-shortcut">K8S</span></button>
+        <button class="action-btn" id="btn-scale" onclick="doAction('scale')"><span class="action-icon">📈</span><span class="action-name">Escalar Cluster</span><span class="action-shortcut">HPA</span></button>
+        <button class="action-btn" id="btn-rollback" onclick="doAction('rollback')"><span class="action-icon">⏪</span><span class="action-name">Rollback Deploy</span><span class="action-shortcut">CD</span></button>
+        <button class="action-btn" id="btn-loadbalancer" onclick="doAction('loadbalancer')"><span class="action-icon">⚖️</span><span class="action-name">Load Balancer</span><span class="action-shortcut">LB</span></button>
+        <button class="action-btn" id="btn-database" onclick="doAction('database')"><span class="action-icon">🗄️</span><span class="action-name">Reiniciar DB</span><span class="action-shortcut">RDS</span></button>
+        <button class="action-btn" id="btn-hotfix" onclick="doAction('hotfix')"><span class="action-icon">🔥</span><span class="action-name">Deploy Hotfix</span><span class="action-shortcut">CI</span></button>
+      </div>
+    </div>
+    <div class="right-panel">
+      <div class="streak-panel">
+        <div><div class="section-title" style="margin-bottom:0.3rem">// racha correcta</div><div class="streak-info" id="streakInfo">Resuelve 3 seguidos para bonus</div></div>
+        <div class="streak-val" id="streakVal">🔥0</div>
+      </div>
+      <div class="edu-card">
+        <div class="edu-title">Concepto del Momento</div>
+        <div class="edu-content" id="eduContent">Bienvenido al <span class="edu-keyword">mundo DevOps</span>. Aquí los ingenieros de infraestructura gestionan sistemas distribuidos que sirven a millones de usuarios.</div>
+        <div class="edu-tags" id="eduTags"><span class="edu-tag">DevOps</span><span class="edu-tag">Cloud</span><span class="edu-tag">SRE</span></div>
+      </div>
+      <div class="section-title">// registro de eventos</div>
+      <div class="logs-panel" id="logs">
+        <div class="log-line log-system"><span class="log-time">[02:47:01]</span><span class="log-msg">NEXO v3.7 activado.</span></div>
+        <div class="log-line log-info"><span class="log-time">[02:47:02]</span><span class="log-msg">47 servicios verificados. Estado: NOMINAL</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== GAME OVER (individual) ===== -->
+<div class="screen" id="screen-gameover">
+  <div class="go-title" id="goTitle">SISTEMA CAÍDO</div>
+  <div class="go-char" id="goChar">💥</div>
+  <div style="font-family:var(--font-title);font-size:1.1rem;color:var(--text-dim);margin-bottom:1rem;" id="goSubtitle"></div>
+  <div class="go-stats">
+    <div class="go-stat"><div class="go-stat-val" id="goScore">0</div><div class="go-stat-lbl">SCORE FINAL</div></div>
+    <div class="go-stat"><div class="go-stat-val" id="goTime">0:00</div><div class="go-stat-lbl">TIEMPO VIVO</div></div>
+    <div class="go-stat"><div class="go-stat-val" id="goSolved">0</div><div class="go-stat-lbl">RESUELTOS</div></div>
+  </div>
+  <div class="go-message" id="goMessage"></div>
+  <div class="achievements" id="achievements"></div>
+  <div id="goNextSection" style="margin-top:1rem;"></div>
+</div>
+
+<!-- ===== PODIO ===== -->
+<div class="screen" id="screen-podium">
+  <div class="podium-title">🏆 PODIO FINAL</div>
+  <div class="podium-sub">// CloudOps: Misión Infraestructura — Resultados</div>
+  <div class="podium-stage" id="podiumStage"></div>
+  <div class="podium-leaderboard">
+    <div class="podium-lb-title">Clasificación Completa</div>
+    <div id="podiumList"></div>
+  </div>
+  <button class="btn-play-again" onclick="resetToLobby()"><span>↩ NUEVA SESIÓN</span></button>
+</div>
+
+<div class="dev-footer">⚙️ Desarrollado por <strong>Miguel Angel Gonzalez</strong><span class="sep">|</span><strong>Daniel Celis</strong><span class="sep">|</span><strong>Sebastian Aponza</strong><span class="sep"></span>·</span>CloudOps: Misión Infraestructura v3.0</div>
+
+<script>
+// ===== ESTRELLAS =====
+(function(){
+  const s=document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const el=document.createElement('div');el.className='star';
+    const sz=Math.random()*2+1;
+    el.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s;`;
+    s.appendChild(el);
+  }
+})();
+
+// ===== MÚSICA SURVIVAL (Web Audio API) =====
+let audioCtx = null;
+let musicPlaying = false;
+let musicNodes = [];
+
+function getAudioCtx(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function createSurvivalMusic(){
+  const ctx = getAudioCtx();
+  if(ctx.state==='suspended') ctx.resume();
+  stopMusic();
+
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.18, ctx.currentTime);
+  master.connect(ctx.destination);
+  musicNodes.push(master);
+
+  // Tempo base 140bpm → 0.4286s per beat
+  const bpm = 140, beat = 60/bpm;
+
+  // Bass sequence — tense survival pattern
+  const bassPattern = [55,55,58,55, 53,53,55,53, 50,50,53,50, 48,48,50,48];
+  function schedBass(startTime){
+    bassPattern.forEach((note,i)=>{
+      const t = startTime + i*beat*0.5;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type='sawtooth';
+      osc.frequency.setValueAtTime(midiToHz(note), t);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(0.4,t+0.02);
+      g.gain.linearRampToValueAtTime(0.15,t+beat*0.45);
+      g.gain.linearRampToValueAtTime(0,t+beat*0.5);
+      osc.connect(g); g.connect(master);
+      osc.start(t); osc.stop(t+beat*0.5);
+      musicNodes.push(osc,g);
+    });
+  }
+
+  // Lead arp — tense minor arpeggio
+  const arpNotes = [67,70,72,75, 65,68,70,73, 63,67,70,72, 60,63,67,70];
+  function schedArp(startTime){
+    arpNotes.forEach((note,i)=>{
+      const t = startTime + i*beat*0.25;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type='square';
+      osc.frequency.setValueAtTime(midiToHz(note), t);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(0.12,t+0.01);
+      g.gain.linearRampToValueAtTime(0,t+beat*0.2);
+      osc.connect(g); g.connect(master);
+      osc.start(t); osc.stop(t+beat*0.25);
+      musicNodes.push(osc,g);
+    });
+  }
+
+  // Percussion — kick + hihat
+  function schedPerc(startTime){
+    for(let i=0;i<16;i++){
+      const t = startTime + i*beat*0.5;
+      // Kick on beats 0,4,8,12
+      if(i%4===0){
+        const buf = ctx.createBuffer(1,ctx.sampleRate*0.15,ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for(let j=0;j<d.length;j++) d[j]=Math.random()*2-1;
+        const src=ctx.createBufferSource();
+        const gk=ctx.createGain();
+        const fk=ctx.createBiquadFilter(); fk.type='lowpass'; fk.frequency.value=120;
+        src.buffer=buf;
+        gk.gain.setValueAtTime(1.2,t);
+        gk.gain.exponentialRampToValueAtTime(0.001,t+0.12);
+        src.connect(fk); fk.connect(gk); gk.connect(master);
+        src.start(t); musicNodes.push(src,gk,fk);
+      }
+      // Hihat every 8th note offbeat
+      if(i%2===1){
+        const buf = ctx.createBuffer(1,ctx.sampleRate*0.04,ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for(let j=0;j<d.length;j++) d[j]=Math.random()*2-1;
+        const src=ctx.createBufferSource();
+        const gh=ctx.createGain();
+        const fh=ctx.createBiquadFilter(); fh.type='highpass'; fh.frequency.value=8000;
+        src.buffer=buf; gh.gain.setValueAtTime(0.3,t); gh.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+        src.connect(fh); fh.connect(gh); gh.connect(master);
+        src.start(t); musicNodes.push(src,gh,fh);
+      }
+    }
+  }
+
+  // Drone pad — dark atmosphere
+  const droneFreqs=[55*2,65.41*2,77.78*2];
+  droneFreqs.forEach(freq=>{
+    const osc=ctx.createOscillator(); const g=ctx.createGain();
+    osc.type='sine'; osc.frequency.value=freq;
+    g.gain.setValueAtTime(0,ctx.currentTime);
+    g.gain.linearRampToValueAtTime(0.06,ctx.currentTime+2);
+    osc.connect(g); g.connect(master);
+    osc.start(); musicNodes.push(osc,g);
+  });
+
+  // Loop function
+  const loopLen = beat*8; // 8 beats per loop
+  let loopStart = ctx.currentTime + 0.1;
+  function schedLoop(){
+    schedBass(loopStart);
+    schedArp(loopStart);
+    schedPerc(loopStart);
+    loopStart += loopLen;
+  }
+  schedLoop(); schedLoop(); schedLoop();
+  const loopInterval = setInterval(()=>{
+    if(!musicPlaying){ clearInterval(loopInterval); return; }
+    schedLoop();
+  }, loopLen*1000*0.8);
+  musicNodes._interval = loopInterval;
+}
+
+function stopMusic(){
+  if(musicNodes._interval) clearInterval(musicNodes._interval);
+  musicNodes.forEach(n=>{ try{ if(n.stop) n.stop(); if(n.disconnect) n.disconnect(); }catch(e){} });
+  musicNodes=[];
+}
+
+function midiToHz(m){ return 440*Math.pow(2,(m-69)/12); }
+
+function toggleMusic(){
+  musicPlaying = !musicPlaying;
+  const btn = document.getElementById('musicToggle');
+  if(musicPlaying){
+    createSurvivalMusic();
+    btn.textContent='🔊 SFX ON';
+    btn.style.borderColor='var(--cyan)';
+    btn.style.color='var(--cyan)';
+  } else {
+    stopMusic();
+    btn.textContent='🔇 SFX OFF';
+    btn.style.borderColor='';
+    btn.style.color='';
+  }
+}
+
+function startMusicIfNeeded(){
+  if(musicPlaying) createSurvivalMusic();
+}
+
+// ===== INCIDENTES =====
+const INCIDENTS = [
+  {id:'k8s_crash',title:'⚠️ Pod de Kubernetes en CrashLoopBackOff',desc:'El pod "payment-service-7d4f9" no levanta. Los pagos están fallando en us-east-1.',hint:'`kubectl describe pod` muestra: Restart Count: 8, Last State: Terminated (exit code 1). El orquestador sigue intentándolo pero nunca sale del bucle de fallos.',solution:'restart',cpuD:15,ramD:8,netD:5,edu:'Un <strong>Pod en Kubernetes</strong> es el contenedor que corre tu aplicación. Cuando entra en <span style="color:var(--yellow)">CrashLoopBackOff</span>, K8s intenta reiniciarlo con esperas cada vez más largas. <br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> porque resetea el ciclo de fallos. En producción también revisarías los logs con: <code>kubectl logs payment-service-7d4f9</code>',tags:['Kubernetes','Pods','kubectl'],skill:'skill-k8s',points:150,actionLabel:{restart:'Reiniciar Pod',scale:'Escalar Cluster',rollback:'Rollback Deploy',loadbalancer:'Load Balancer',database:'Reiniciar DB',hotfix:'Deploy Hotfix'}},
+  {id:'traffic_spike',title:'📈 Spike de tráfico — 10x usuarios simultáneos',desc:'Evento viral en redes: 50,000 usuarios nuevos en 3 minutos. El cluster no aguanta la carga.',hint:'CloudWatch: CPU al 94% en todas las instancias. HPA configurado con minReplicas:2 / maxReplicas:10, pero el trigger automático tarda.',solution:'scale',cpuD:22,ramD:18,netD:12,edu:'El <strong>Auto Scaling</strong> permite aumentar recursos automáticamente. Un <span style="color:var(--yellow)">HPA (Horizontal Pod Autoscaler)</span> escala pods según CPU/RAM.<br><br>🔑 <strong>La acción correcta es Escalar Cluster</strong> porque el problema es falta de capacidad ante el pico de usuarios. Añadir más instancias distribuye la carga.',tags:['Auto Scaling','HPA','AWS'],skill:'skill-lb',points:150},
+  {id:'deploy_fail',title:'💥 Deploy fallido — v2.4.1 rota en producción',desc:'El último release introdujo un bug crítico. Errores 500 en el 40% de las peticiones.',hint:'Datadog: error rate 40% desde hace 8 min. El último commit fue hace 12 min: `feat: new payment flow v2.4.1`. El commit anterior tenía 0 errores.',solution:'rollback',cpuD:10,ramD:6,netD:18,edu:'En <strong>CI/CD</strong>, siempre existe un plan de <span style="color:var(--yellow)">rollback</span>. Herramientas como ArgoCD, Spinnaker o GitHub Actions permiten revertir en segundos.<br><br>🔑 <strong>La acción correcta es Rollback Deploy</strong> porque el bug vino con la nueva versión. Regresar a v2.4.0 restaura el servicio inmediatamente.',tags:['CI/CD','Rollback','GitOps'],skill:'skill-cicd',points:160},
+  {id:'latency',title:'🌐 Latencia alta entre regiones — 850ms',desc:'Usuarios en LATAM reportan timeouts. La conexión entre us-east y sa-east está saturada.',hint:'Traceroute desde LATAM: los paquetes pasan por us-east antes de llegar a sa-east. Hay 3 regiones disponibles con capacidad normal.',solution:'loadbalancer',cpuD:6,ramD:4,netD:28,edu:'Un <strong>Load Balancer</strong> distribuye tráfico entre múltiples servidores o regiones. Para latencia entre regiones se usa <span style="color:var(--yellow)">GeoDNS o AWS Global Accelerator</span>.<br><br>🔑 <strong>La acción correcta es Load Balancer</strong> porque el tráfico no está siendo dirigido al servidor más cercano. Reconfigurar el balanceo por región resuelve la latencia.',tags:['Load Balancer','GeoDNS','Latencia'],skill:'skill-lb',points:140},
+  {id:'db_timeout',title:'🗄️ Timeout en conexiones a base de datos',desc:'El pool de conexiones PostgreSQL se agotó. Las queries toman +30 segundos.',hint:'PgAdmin muestra: 248/250 conexiones activas. Hay 67 queries en estado `idle in transaction` desde hace >10 min. El pool está exhausto de conexiones zombies.',solution:'database',cpuD:12,ramD:22,netD:6,edu:'Un <strong>connection pool</strong> protege la base de datos limitando conexiones simultáneas. Cuando se llena de conexiones zombies, el rendimiento colapsa.<br><br>🔑 <strong>La acción correcta es Reiniciar DB</strong> para liberar todas las conexiones colgadas. Herramientas como PgBouncer o RDS Proxy previenen esto a futuro.',tags:['PostgreSQL','Connection Pool','RDS'],skill:'skill-db',points:155},
+  {id:'memory_leak',title:'💾 Memory leak detectado — RAM al 89%',desc:'El servicio "analytics-worker" tiene una fuga de memoria. En 5 minutos colapsará.',hint:'El proceso crece 12MB cada 30s. RSS actual: 8.7GB de 10GB. El issue #4821 en GitHub tiene el parche listo en `fix/memory-leak-analytics`. La rama fue aprobada hace 1 hora.',solution:'hotfix',cpuD:8,ramD:28,netD:4,edu:'Un <strong>memory leak</strong> ocurre cuando un programa reserva RAM pero nunca la libera. Se detecta con Prometheus monitoreando <span style="color:var(--yellow)">process_resident_memory_bytes</span>.<br><br>🔑 <strong>La acción correcta es Deploy Hotfix</strong> porque hay un parche aprobado listo. Simplemente reiniciar postergaría el problema, no lo resolvería.',tags:['Memory Leak','Monitoring','Prometheus'],skill:'skill-k8s',points:170},
+  {id:'container_crash',title:'🐳 Container Docker OOMKilled',desc:'El contenedor "ml-inference" fue terminado por el SO por exceder el límite de memoria.',hint:'Kubernetes events: Signal 9 (SIGKILL del kernel). Resource limits actuales: `memory: 256Mi`. El contenedor necesita ~512Mi.',solution:'restart',cpuD:18,ramD:12,netD:3,edu:'<span style="color:var(--yellow)">OOMKilled</span> significa "Out Of Memory Killed". El sistema operativo mata el proceso cuando supera el límite asignado.<br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> con límites de memoria aumentados. Kubernetes levantará el contenedor con la configuración corregida.',tags:['Docker','OOMKill','Resource Limits'],skill:'skill-docker',points:145},
+  {id:'cert_expiry',title:'🔒 Certificado SSL expirado en api.novacorp.com',desc:'Los usuarios reciben "Your connection is not private". El tráfico HTTPS está caído.',hint:'Browser: `NET::ERR_CERT_DATE_INVALID`. La CA firmó el cert con TTL de 90 días, expiró hace 2 horas. El certificado renovado ya está generado en el pipeline.',solution:'hotfix',cpuD:4,ramD:2,netD:10,edu:'Los <strong>certificados SSL/TLS</strong> tienen fecha de expiración. En producción se usan herramientas como <span style="color:var(--yellow)">Let\'s Encrypt + Cert-Manager</span> para renovación automática.<br><br>🔑 <strong>La acción correcta es Deploy Hotfix</strong> para aplicar el nuevo certificado ya generado. Sin HTTPS, los navegadores bloquean el acceso.',tags:["SSL/TLS","HTTPS","Seguridad"],skill:'skill-sec',points:130},
+  {id:'ddos',title:'🛡️ Posible ataque DDoS detectado',desc:'2 millones de requests/minuto desde IPs sospechosas. El servicio está saturado.',hint:'CloudWatch: 2.1M req/min, 98% del mismo rango CIDR /24. Capacidad normal: 200K req/min.',solution:'loadbalancer',cpuD:28,ramD:12,netD:38,edu:'Un <strong>DDoS</strong> (Distributed Denial of Service) satura el servicio con tráfico falso. La defensa usa <span style="color:var(--yellow)">WAF, Rate Limiting y AWS Shield</span>.<br><br>🔑 <strong>La acción correcta es Load Balancer</strong> para bloquear el rango de IPs maliciosas (CIDR /24) y redistribuir el tráfico legítimo entre los nodos sanos.',tags:['DDoS','WAF','Seguridad'],skill:'skill-sec',points:180},
+  {id:'pipeline_fail',title:'⚙️ Pipeline de CI/CD bloqueado',desc:'El pipeline en GitHub Actions falló. 8 deploys esperando en cola.',hint:'GitHub Actions: 8 workflows en `queued`. El job `integration-tests` falló: el commit causante está identificado.',solution:'rollback',cpuD:4,ramD:4,netD:7,edu:'Un <strong>pipeline CI/CD</strong> automatiza: Código → Tests → Build → Deploy. Cuando un paso falla, bloquea todos los deploys siguientes.<br><br>🔑 <strong>La acción correcta es Rollback Deploy</strong> para revertir el commit que rompió los tests, desbloqueando así el pipeline para los 8 deploys pendientes.',tags:['CI/CD','GitHub Actions','Automatización'],skill:'skill-cicd',points:140},
+  {id:'elasticsearch_red',title:'🔴 Elasticsearch cluster en estado RED',desc:'El cluster de búsqueda reporta estado crítico. Los índices de logs no están disponibles.',hint:'Health API: `{"status":"red","unassigned_shards":8}`. El nodo `es-node-2` lleva 6 min sin responder.',solution:'restart',cpuD:16,ramD:14,netD:8,edu:'En <strong>Elasticsearch</strong>, un cluster RED significa que hay shards primarios sin asignar. GREEN=OK, YELLOW=réplicas faltantes, RED=datos inaccesibles.<br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> (el nodo caído) para que el master pueda reasignar los shards y el cluster vuelva a estado GREEN.',tags:['Elasticsearch','Shards','ELK Stack'],skill:'skill-db',points:160},
+  {id:'redis_eviction',title:'💨 Redis expulsando claves — hit rate al 12%',desc:'El caché está descartando datos críticos de sesión. Los usuarios pierden sus carritos.',hint:'Redis INFO: `evicted_keys: 284,291`. `used_memory: 4.00GB / maxmemory: 4.00GB`. El dataset creció 3x.',solution:'scale',cpuD:10,ramD:20,netD:14,edu:'<strong>Redis</strong> expulsa claves cuando llega al límite de memoria con política <span style="color:var(--yellow)">allkeys-lru</span> (descarta lo menos usado).<br><br>🔑 <strong>La acción correcta es Escalar Cluster</strong> para añadir más memoria a Redis. Con el dataset 3x más grande, el nodo actual es insuficiente.',tags:['Redis','Cache','Escalado'],skill:'skill-db',points:150},
+  {id:'nginx_502',title:'🚫 Nginx retornando 502 Bad Gateway masivo',desc:'El 78% de requests al API Gateway retorna 502. Usuarios no pueden acceder a la app.',hint:'Access log: 502 en 78% de requests. El upstream `payment-api:8080` falla el health check desde hace 4 min.',solution:'restart',cpuD:14,ramD:9,netD:20,edu:'Un <strong>502 Bad Gateway</strong> en Nginx significa que el servidor upstream no respondió o respondió de forma inválida.<br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> porque el proceso backend cayó. Nginx como reverse proxy espera que el upstream esté activo en el puerto configurado.',tags:['Nginx','502','Gateway'],skill:'skill-lb',points:145},
+  {id:'kafka_lag',title:'📬 Kafka consumer lag — 847k mensajes atrasados',desc:'La queue de órdenes está acumulando mensajes. Los pedidos se procesan con 47 minutos de retraso.',hint:'Consumer group `orders-processor`: lag 847,293 mensajes. Topic: 12 particiones, 3 consumers activos. Throughput actual: 240 msg/s vs producción 3,200 msg/s.',solution:'scale',cpuD:12,ramD:16,netD:22,edu:'En <strong>Apache Kafka</strong>, el consumer lag mide cuántos mensajes no han sido procesados. Con 12 particiones y solo 3 consumers, el paralelismo es bajo.<br><br>🔑 <strong>La acción correcta es Escalar Cluster</strong> añadiendo más consumers (hasta 12, uno por partición) para procesar los mensajes al ritmo de producción.',tags:['Kafka','Consumer Lag','Mensajería'],skill:'skill-cicd',points:165},
+  {id:'terraform_drift',title:'🏗️ Terraform state bloqueado — apply a mitad',desc:'La infraestructura en AWS no coincide con el state file. El pipeline de IaC está detenido.',hint:'Terraform error: `state file locked`. El apply anterior falló a mitad de ejecución.',solution:'rollback',cpuD:6,ramD:5,netD:4,edu:'El <strong>Terraform state</strong> mapea recursos reales con la configuración. Cuando un apply falla a mitad, el state queda inconsistente y peligroso.<br><br>🔑 <strong>La acción correcta es Rollback Deploy</strong> al último estado estable verificado. Intentar otro apply sobre un state corrupto puede destruir infraestructura.',tags:['Terraform','IaC','State File'],skill:'skill-cicd',points:155},
+  {id:'dns_fail',title:'🌍 DNS apuntando al servidor deprecado',desc:'El 60% del tráfico llega a servidores dados de baja. Los usuarios ven la versión vieja.',hint:'dig novacorp.com retorna IP `10.0.1.15` (servidor deprecado). Los nuevos servidores están en `10.0.2.47`. TTL actual: 300s.',solution:'hotfix',cpuD:7,ramD:4,netD:16,edu:'El <strong>DNS</strong> traduce nombres de dominio a IPs. El TTL define cuánto tiempo los servidores intermedios guardan la respuesta en caché.<br><br>🔑 <strong>La acción correcta es Deploy Hotfix</strong> para actualizar el registro A en Route53 a la IP correcta. Con TTL de 300s, la propagación será en 5 minutos.',tags:['DNS','Route53','TTL'],skill:'skill-lb',points:135},
+  {id:'circuit_breaker',title:'⚡ Circuit Breaker abierto en inventory-service',desc:'El 100% de llamadas al servicio de inventario retorna fallback. Stock siempre aparece como 0.',hint:'Resilience4j: `circuitbreaker.state = OPEN`. Fallos consecutivos: 5/5. El servicio upstream está disponible pero el breaker no lo detectó.',solution:'restart',cpuD:13,ramD:10,netD:6,edu:'El <strong>Circuit Breaker</strong> corta llamadas a servicios que fallan para evitar cascadas. Tiene 3 estados: CLOSED (normal), OPEN (bloqueado), HALF-OPEN (probando).<br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> para resetear el estado del circuit breaker a CLOSED y que vuelva a intentar las llamadas al servicio de inventario.',tags:['Circuit Breaker','Resiliencia','Microservicios'],skill:'skill-k8s',points:170},
+  {id:'lambda_timeout',title:'⏰ Lambda function — timeout en procesamiento S3',desc:'Las funciones de procesamiento de archivos fallan antes de completarse. Datos perdidos.',hint:'CloudWatch Logs: `Task timed out after 3.00 seconds`. Los archivos S3 ahora promedian 850KB (antes 50KB). PR #1103 aumenta el timeout a 30s.',solution:'hotfix',cpuD:9,ramD:7,netD:11,edu:'Las <strong>funciones Lambda</strong> tienen timeout configurable (máximo 15 min). Si el proceso tarda más que el timeout configurado, se corta y los datos se pierden.<br><br>🔑 <strong>La acción correcta es Deploy Hotfix</strong> para aplicar el PR #1103 que aumenta el timeout y optimiza el streaming de archivos grandes.',tags:['AWS Lambda','Serverless','S3'],skill:'skill-cicd',points:140},
+  {id:'node_notready',title:'🖥️ Nodo de Kubernetes en estado NotReady',desc:'Un worker node dejó de responder. Sus pods están en Terminating y no se reubican.',hint:'kubectl get nodes: `worker-node-3: NotReady` desde hace 8 min. kubelet está `inactive (dead)`.',solution:'restart',cpuD:20,ramD:14,netD:5,edu:'El <strong>kubelet</strong> es el agente en cada nodo que reporta al control plane de Kubernetes. Si el kubelet se cae, el nodo aparece NotReady.<br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> (el nodo worker) para que el kubelet arranque de nuevo y el Node Controller lo vea como saludable.',tags:['Kubernetes','Kubelet','Nodos'],skill:'skill-k8s',points:160},
+  {id:'rds_replica_lag',title:'🐢 RDS Replica lag de 45 segundos y subiendo',desc:'Las queries de lectura devuelven datos obsoletos. Los reportes financieros están desincronizados.',hint:'CloudWatch RDSReplicaLag: 45,000ms y subiendo. La réplica tiene I/O al 98%.',solution:'database',cpuD:11,ramD:24,netD:9,edu:'El <strong>RDS Read Replica</strong> replica asíncronamente desde el primario. Un lag alto significa datos viejos, peligroso en sistemas financieros.<br><br>🔑 <strong>La acción correcta es Reiniciar DB</strong> (la réplica) para resolver el I/O saturado y permitir que el binlog se sincronice correctamente.',tags:['RDS','Replica Lag','AWS'],skill:'skill-db',points:155},
+  {id:'sqs_backlog',title:'📮 SQS queue con 52k mensajes pendientes',desc:'Los emails de notificación se acumulan. Los clientes no reciben confirmaciones.',hint:'SQS: `ApproximateNumberOfMessagesVisible: 52,847`. Consumers: 2, procesando 15 msg/s. Tasa de producción: 800 msg/s.',solution:'scale',cpuD:9,ramD:13,netD:18,edu:'<strong>Amazon SQS</strong> es un servicio de colas gestionado. Con 800 mensajes por segundo entrando y solo 15 saliendo, el backlog crece indefinidamente.<br><br>🔑 <strong>La acción correcta es Escalar Cluster</strong> para añadir más consumers. Lo ideal sería usar Lambda como consumer con concurrencia automática.',tags:['SQS','Colas','AWS'],skill:'skill-cicd',points:145},
+  {id:'vault_token',title:'🔑 Tokens de Vault expirados en microservicios',desc:'Todos los servicios fallan al leer secretos. Credenciales de BD inaccesibles.',hint:'Microservicios reportan: `vault token has expired`. Script de renovación tiene un bug de timezone. PR #892 aprobado.',solution:'hotfix',cpuD:8,ramD:6,netD:7,edu:'<strong>HashiCorp Vault</strong> gestiona secretos y credenciales. Los tokens tienen TTL (tiempo de vida) y deben renovarse antes de expirar.<br><br>🔑 <strong>La acción correcta es Deploy Hotfix</strong> para aplicar el PR #892 que corrige el bug de timezone en el script de renovación automática.',tags:['Vault','Secrets','Seguridad'],skill:'skill-sec',points:165},
+  {id:'istio_crash',title:'🕸️ Istio sidecar proxy caído en API Gateway',desc:'El service mesh perdió visibilidad. El tráfico entre microservicios está interrumpido.',hint:'Kiali: tráfico cortado en el mesh. El sidecar envoy del pod `api-gateway-7b9f2` está en Error.',solution:'restart',cpuD:17,ramD:11,netD:15,edu:'<strong>Istio</strong> inyecta un sidecar proxy (Envoy) en cada pod para gestionar el tráfico del service mesh. Si el sidecar cae, el pod queda aislado.<br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> para que Istio reinyecte el sidecar correctamente con la configuración actualizada del Pilot (istiod).',tags:['Istio','Service Mesh','Envoy'],skill:'skill-k8s',points:175},
+  {id:'pvc_full',title:'💿 Persistent Volume al 100% de capacidad',desc:'Prometheus dejó de escribir métricas. Los dashboards muestran gaps desde hace 15 min.',hint:'Pod `prometheus-0`: `no space left on device`. PVC `/data`: 50Gi/50Gi. Script de compactación libera ~30Gi.',solution:'hotfix',cpuD:7,ramD:5,netD:3,edu:'En Kubernetes, un <strong>PersistentVolume (PV)</strong> es almacenamiento que sobrevive al reinicio del pod. Cuando se llena, las apps que escriben datos fallan.<br><br>🔑 <strong>La acción correcta es Deploy Hotfix</strong> para ejecutar el script de compactación que libera 30Gi. A largo plazo configura <strong>storage.tsdb.retention</strong>.',tags:['PVC','Kubernetes Storage','Prometheus'],skill:'skill-k8s',points:140},
+  {id:'asg_fail',title:'📦 Auto Scaling Group no puede lanzar instancias',desc:'El escalado automático falló. El cluster no creció durante el pico de tráfico.',hint:'AWS: `Failed: EC2 Instance type c5.xlarge not available in us-east-1a (InsufficientInstanceCapacity)`. Las AZs `us-east-1b` y `us-east-1c` tienen capacidad normal.',solution:'scale',cpuD:24,ramD:16,netD:10,edu:'El <strong>Auto Scaling Group</strong> lanza instancias EC2 automáticamente. Si una Availability Zone no tiene capacidad, el escalado falla silenciosamente.<br><br>🔑 <strong>La acción correcta es Escalar Cluster</strong> forzando el escalado en las AZs disponibles (1b y 1c). La buena práctica: configurar ASG con múltiples AZs.',tags:['Auto Scaling','EC2','Multi-AZ'],skill:'skill-lb',points:150},
+  {id:'mysql_lock',title:'🔒 MySQL — tabla bloqueada por DDL en producción',desc:'Todas las queries de escritura esperan. Las transacciones se acumulan con lock timeout.',hint:'SHOW PROCESSLIST: 47 queries en `Waiting for metadata lock`. Una operación ALTER TABLE lleva 12 min.',solution:'database',cpuD:10,ramD:26,netD:7,edu:'En MySQL, las operaciones <strong>DDL (ALTER TABLE)</strong> adquieren un metadata lock que bloquea todas las escrituras mientras se ejecutan.<br><br>🔑 <strong>La acción correcta es Reiniciar DB</strong> para matar el ALTER TABLE y liberar el lock. En producción siempre usa <strong>pt-online-schema-change</strong> que no bloquea.',tags:['MySQL','DDL','Metadata Lock'],skill:'skill-db',points:160},
+  {id:'canary_fail',title:'🐦 Canary deployment — 87% error rate sin parar',desc:'La nueva versión está destruyendo el tráfico. El análisis automático no la detuvo.',hint:'Argo Rollouts: canary weight 20%, error rate del canary: 87%. La versión stable mantiene 0% error rate.',solution:'rollback',cpuD:13,ramD:9,netD:16,edu:'Un <strong>Canary Deployment</strong> libera la nueva versión a un porcentaje pequeño del tráfico para detectar problemas antes de liberar al 100%.<br><br>🔑 <strong>La acción correcta es Rollback Deploy</strong> porque con 87% de errores el canary claramente falló. Argo Rollouts debería haberlo parado automáticamente.',tags:['Canary Deploy','Argo Rollouts','GitOps'],skill:'skill-cicd',points:180},
+  {id:'ecs_oom',title:'🐳 ECS Tasks muriendo por Out Of Memory',desc:'Los containers de procesamiento son terminados antes de completar.',hint:'ECS Events: tasks en estado `STOPPED (reason: OutOfMemoryError)`. Task definition: `512MB memory hard limit`. El proceso necesita ~900MB.',solution:'hotfix',cpuD:17,ramD:30,netD:5,edu:'En <strong>Amazon ECS</strong>, las tasks tienen límites definidos en la task definition. Si el container excede el hard limit de memoria, ECS lo termina automáticamente.<br><br>🔑 <strong>La acción correcta es Deploy Hotfix</strong> para crear una nueva revisión de la task definition con 1024MB de límite de memoria.',tags:['ECS','Docker','OOM'],skill:'skill-docker',points:150},
+  {id:'ingress_crash',title:'🚪 Ingress Controller en CrashLoopBackOff',desc:'Todos los servicios externos son inaccesibles. El enrutamiento HTTP está completamente caído.',hint:'kubectl: `nginx-ingress-controller-0: CrashLoopBackOff`. Restart count: 6. El controller falla al validar la configuración del Ingress resource.',solution:'restart',cpuD:21,ramD:13,netD:17,edu:'El <strong>Ingress Controller</strong> (Nginx o Traefik) es el punto de entrada HTTP/HTTPS al cluster Kubernetes. Si cae, todos los servicios expuestos dejan de responder.<br><br>🔑 <strong>La acción correcta es Reiniciar Pod</strong> para resetear el controller y que vuelva a aplicar la configuración del Ingress desde cero.',tags:['Ingress','Nginx','Kubernetes'],skill:'skill-k8s',points:160}
+];
+
+const ACTION_LABELS = {restart:'🔄 Reiniciar Pod',scale:'📈 Escalar Cluster',rollback:'⏪ Rollback Deploy',loadbalancer:'⚖️ Load Balancer',database:'🗄️ Reiniciar DB',hotfix:'🔥 Deploy Hotfix'};
+
+// ===== MULTIPLAYER STATE =====
+let PLAYERS = [];      // [{username, name, score, solved, failed, time, played, maxStreak}]
+let currentPlayerIdx = 0;
+let allDone = false;
+let selectedCount = 1;
+
+// ===== GAME STATE =====
+let G = {cpu:42,ram:58,net:24,users:1247,score:0,level:1,xp:0,streak:0,maxStreak:0,solved:0,failed:0,uptime:100,running:false,paused:false,incident:null,timerVal:20,timerInt:null,gameTimerInt:null,gameTimer:0,unlockedSkills:[],nextIncidentTimeout:null,usedIncidents:[],wrongTimer:null,admin:false};
+
+// ===== LOBBY =====
+function setPlayerCount(n){
+  selectedCount = n;
+  document.querySelectorAll('.count-btn').forEach((b,i)=>{
+    b.classList.toggle('active', i===n-1);
+  });
+  buildPlayerForm(n);
+}
+
+function buildPlayerForm(n){
+  const form = document.getElementById('playerForm');
+  form.innerHTML='';
+  for(let i=0;i<n;i++){
+    const row = document.createElement('div');
+    row.className='player-input-row';
+    row.innerHTML=`
+      <div class="player-num-badge">${i+1}</div>
+      <div>
+        <div class="lobby-input-label">USUARIO (sin espacios)</div>
+        <input class="lobby-input" id="pUsername${i}" placeholder="p.ej. miguel_dev" maxlength="16" oninput="this.value=this.value.replace(/\\s/g,'').toLowerCase()"/>
+      </div>
+      <div>
+        <div class="lobby-input-label">NOMBRE COMPLETO</div>
+        <input class="lobby-input" id="pName${i}" placeholder="p.ej. Miguel González" maxlength="24"/>
+      </div>`;
+    form.appendChild(row);
+  }
+}
+
+function startLobby(){
+  const players = [];
+  for(let i=0;i<selectedCount;i++){
+    const u = (document.getElementById(`pUsername${i}`).value||'').trim();
+    const n = (document.getElementById(`pName${i}`).value||'').trim();
+    if(!u || !n){ alert(`Por favor completa el usuario y nombre del Jugador ${i+1}`); return; }
+    if(players.some(p=>p.username===u)){ alert(`El usuario "${u}" ya existe. Elige uno diferente.`); return; }
+    players.push({username:u,name:n,score:0,solved:0,failed:0,time:0,played:false,maxStreak:0,lives:3,consecutiveFails:0,eliminated:false});
+  }
+  PLAYERS = players;
+  currentPlayerIdx = 0;
+  allDone = false;
+  showTurnScreen(0);
+}
+
+// ===== TURN SCREEN =====
+function showTurnScreen(idx){
+  setScreen('screen-turn');
+  const p = PLAYERS[idx];
+  document.getElementById('turnGlow').textContent = getPlayerEmoji(idx);
+  document.getElementById('turnName').textContent = p.name;
+  document.getElementById('turnUsername').textContent = `@${p.username}`;
+  renderTurnLeaderboard(idx);
+  startMusicIfNeeded();
+}
+
+function getPlayerEmoji(idx){ return ['🧑‍💻','👩‍💻','🦸','🦹','🧙','🤖'][idx%6]; }
+
+function renderTurnLeaderboard(currentIdx){
+  const lb = document.getElementById('turnLeaderboard');
+  if(PLAYERS.filter(p=>p.played).length===0){
+    lb.innerHTML='<div style="text-align:center;color:var(--text-dim);font-size:0.82rem;padding:1rem;">Nadie ha jugado aún — ¡sé el primero!</div>';
+    return;
+  }
+  const sorted = [...PLAYERS].map((p,i)=>({...p,origIdx:i})).sort((a,b)=>b.score-a.score);
+  lb.innerHTML = sorted.map((p,rank)=>{
+    const isMe = p.origIdx===currentIdx;
+    const posClass = rank===0?'p1':rank===1?'p2':rank===2?'p3':'';
+    const posLabel = rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':`#${rank+1}`;
+    const playedLabel = p.played ? `✅ jugado` : '⏳ pendiente';
+    return `<div class="turn-lb-row${isMe?' highlight':''}">
+      <div class="turn-lb-pos ${posClass}">${posLabel}</div>
+      <div style="flex:1">
+        <div class="turn-lb-username">@${p.username}</div>
+        <div class="turn-lb-name">${p.name}</div>
+      </div>
+      <div class="turn-lb-score">${p.score.toLocaleString()} pts</div>
+      <div class="turn-lb-played">${playedLabel}</div>
+    </div>`;
+  }).join('');
+}
+
+function startCurrentTurn(){
+  setScreen('screen-intro');
+}
+
+// ===== INTRO → GAME =====
+function startGame(){
+  setScreen('screen-game');
+  initGame();
+}
+
+function toggleAdminPrompt(){
+  const pass = prompt('Modo admin: ingresa la contraseña');
+  if(pass === null) return;
+  if(pass === '1234'){
+    activateAdminMode();
+  } else {
+    alert('Contraseña incorrecta.');
+  }
+}
+
+function activateAdminMode(){
+  G.admin = true;
+  updateAdminPanel();
+  addLog('system','Modo admin activado. Todas las respuestas correctas se muestran.');
+  alert('Modo admin activado.');
+}
+
+function updateAdminPanel(){
+  const panel = document.getElementById('incidentAdmin');
+  if(!G.admin || !G.incident){
+    panel.style.display='none';
+    return;
+  }
+  const correctLabel = ACTION_LABELS[G.incident.solution] || G.incident.solution;
+  panel.style.display='block';
+  panel.innerHTML = `<strong>ADMIN:</strong> Respuesta correcta: ${correctLabel}`;
+}
+
+function clearAllTimers(){
+  clearInterval(G.timerInt);
+  clearInterval(G.gameTimerInt);
+  clearTimeout(G.nextIncidentTimeout);
+  clearTimeout(G.wrongTimer);
+}
+
+function initGame(){
+  clearAllTimers();
+  // Build a shuffled incident order unique per player
+  const shuffled = [...INCIDENTS].sort(()=>Math.random()-0.5);
+  G = {cpu:42,ram:58,net:24,users:1247,score:0,level:1,xp:0,streak:0,maxStreak:0,solved:0,failed:0,uptime:100,running:true,paused:false,incident:null,timerVal:20,timerInt:null,gameTimerInt:null,gameTimer:0,unlockedSkills:[],nextIncidentTimeout:null,usedIncidents:[],wrongTimer:null,shuffledIncidents:shuffled,incidentCursor:0};
+  document.querySelectorAll('.skill-item').forEach(el=>el.classList.remove('unlocked'));
+  document.querySelectorAll('.skill-dot').forEach(el=>el.style.background='');
+  const p = PLAYERS[currentPlayerIdx];
+  p.lives = 3;
+  p.consecutiveFails = 0;
+  p.eliminated = false;
+  G.admin = false;
+  document.getElementById('currentPlayerBadge').textContent = `👤 @${p.username} · Vidas: ${p.lives}`;
+  document.getElementById('logs').innerHTML='';
+  updateUI();
+  addLog('system',`NEXO v3.7 activado para @${p.username}. Monitoreo iniciado.`);
+  addLog('info','Región us-east-1: ONLINE | sa-east-1: ONLINE | eu-west-1: ONLINE');
+  enableButtons(false);
+  G.gameTimerInt = setInterval(tickGameTimer, 1000);
+  scheduleIncident(3000);
+}
+
+// ===== GAME TIMER =====
+function tickGameTimer(){
+  if(!G.running || G.paused) return;
+  G.gameTimer++;
+  const h=Math.floor(G.gameTimer/3600).toString().padStart(2,'0');
+  const m=Math.floor((G.gameTimer%3600)/60).toString().padStart(2,'0');
+  const s=(G.gameTimer%60).toString().padStart(2,'0');
+  document.getElementById('gameTime').textContent=`${h}:${m}:${s}`;
+  if(G.gameTimer%20===0 && !G.incident){
+    G.cpu=Math.min(G.cpu+2,100); G.ram=Math.min(G.ram+1,100);
+    updateUI(); if(checkGameOver()) return;
+  }
+}
+
+// ===== INCIDENT SELECTION (shuffled, no repetition) =====
+function pickIncident(){
+  if(G.incidentCursor >= G.shuffledIncidents.length) G.incidentCursor=0;
+  return G.shuffledIncidents[G.incidentCursor++];
+}
+
+function scheduleIncident(delay){
+  clearTimeout(G.nextIncidentTimeout);
+  G.nextIncidentTimeout = setTimeout(()=>{ if(G.running && !G.paused) spawnIncident(); }, delay);
+}
+
+function spawnIncident(){
+  if(!G.running || G.paused) return;
+  const inc = pickIncident();
+  G.incident = inc;
+  G.timerVal = 20;
+  document.getElementById('incidentPanel').classList.add('active');
+  document.getElementById('incidentTag').innerHTML='⬤ INCIDENTE CRÍTICO';
+  document.getElementById('incidentTag').className='incident-tag';
+  document.getElementById('incidentTitle').textContent=inc.title;
+  document.getElementById('incidentDesc').textContent=inc.desc;
+  document.getElementById('incidentHint').innerHTML=`<strong>💡 Pista NEXO:</strong> ${inc.hint}`;
+  G.cpu=Math.min(G.cpu+inc.cpuD,99); G.ram=Math.min(G.ram+inc.ramD,99); G.net=Math.min(G.net+inc.netD,100);
+  G.users=Math.max(G.users-Math.floor(Math.random()*150+50),0);
+  enableButtons(true); updateUI();
+  updateAdminPanel();
+  updateNexoSpeech('warning','¡Incidente detectado! Analiza la pista y actúa rápido.');
+  addLog('warn',`[ALERTA] ${inc.title}`);
+  if(checkGameOver()) return;
+  startIncidentTimer();
+}
+
+function startIncidentTimer(){
+  clearInterval(G.timerInt);
+  G.timerInt = setInterval(()=>{
+    if(!G.running || G.paused) return;
+    G.timerVal--;
+    const pct=(G.timerVal/20)*100;
+    document.getElementById('countdown').textContent=`⏱ ${G.timerVal}s`;
+    const fill=document.getElementById('timerFill');
+    fill.style.width=pct+'%';
+    fill.style.background=pct>50?'var(--yellow)':pct>25?'orange':'var(--red)';
+    document.getElementById('countdown').className='countdown'+(pct<=25?' urgent':'');
+    if(G.timerVal<=0){ clearInterval(G.timerInt); timeoutIncident(); }
+  },1000);
+}
+
+function timeoutIncident(){
+  if(!G.incident) return;
+  enableButtons(false);
+  const inc = G.incident;
+  const p = PLAYERS[currentPlayerIdx];
+  G.score=Math.max(0,G.score-75); G.streak=0; G.failed++;
+  p.lives = (typeof p.lives === 'number' ? p.lives : 3) - 1;
+  if(p.lives <= 0){ p.eliminated = true; }
+  G.cpu=Math.min(G.cpu+10,99); G.ram=Math.min(G.ram+8,99);
+  G.users=Math.max(G.users-200,0); G.uptime=Math.max(G.uptime-3,0);
+  const lifeText = p.lives <= 0 ? ' El jugador perdió todas sus vidas.' : ' Quedan ' + p.lives + ' vidas.';
+  addLog('error','[TIMEOUT] Sin respuesta. Infraestructura degradada. -75 pts.'+lifeText);
+  updateNexoSpeech('critical','¡Tiempo agotado! El incidente se agravó.');
+  showToast(false,'-75 pts','¡Tiempo agotado!','El incidente se agravó sin respuesta.');
+  updateUI();
+  // Show correct answer on timeout too
+  if(!checkGameOver()){
+    if(p.eliminated){
+      triggerGameOver('fails');
+    } else {
+      showWrongOverlay(inc, true);
+    }
+  }
+}
+
+// ===== WRONG ANSWER OVERLAY =====
+let wrongOverlayResolve = null;
+let wrongCountdownInt = null;
+
+function showWrongOverlay(inc, isTimeout){
+  clearInterval(G.timerInt);
+  clearTimeout(G.nextIncidentTimeout);
+  const overlay = document.getElementById('wrongOverlay');
+  const correctLabel = ACTION_LABELS[inc.solution] || inc.solution;
+  document.getElementById('correctActionName').textContent = correctLabel;
+  document.getElementById('wrongEduContent').innerHTML = inc.edu;
+  let secs = 6;
+  document.getElementById('wrongCountdown').textContent = secs;
+  overlay.classList.add('show');
+  clearInterval(wrongCountdownInt);
+  wrongCountdownInt = setInterval(()=>{
+    secs--;
+    document.getElementById('wrongCountdown').textContent = secs;
+    if(secs<=0){ clearInterval(wrongCountdownInt); closeWrongOverlay(); }
+  },1000);
+}
+
+function closeWrongOverlay(){
+  clearInterval(wrongCountdownInt);
+  document.getElementById('wrongOverlay').classList.remove('show');
+  if(G.running && !checkGameOver()){
+    resolveIncidentUI(false);
+  }
+}
+
+// ===== PLAYER ACTION =====
+function doAction(action){
+  if(!G.running || !G.incident || G.paused) return;
+  clearInterval(G.timerInt);
+  enableButtons(false);
+  const inc = G.incident;
+  const correct = (action===inc.solution);
+  const p = PLAYERS[currentPlayerIdx];
+  const btn = document.getElementById('btn-'+action);
+  if(btn){ btn.classList.add(correct?'correct-flash':'wrong-flash'); setTimeout(()=>btn.classList.remove('correct-flash','wrong-flash'),600); }
+
+  if(correct){
+    p.consecutiveFails = 0;
+    const streakBonus = G.streak>=2 ? Math.floor(inc.points*0.5):0;
+    const total = inc.points+streakBonus;
+    G.score+=total; G.xp+=total; G.streak++; G.solved++;
+    if(G.streak>G.maxStreak) G.maxStreak=G.streak;
+    G.cpu=Math.max(G.cpu-20,10); G.ram=Math.max(G.ram-15,10); G.net=Math.max(G.net-10,5);
+    G.users+=Math.floor(Math.random()*200+100); G.uptime=Math.min(G.uptime+1,100);
+    if(inc.skill && !G.unlockedSkills.includes(inc.skill)){ G.unlockedSkills.push(inc.skill); unlockSkill(inc.skill); }
+    const newLevel=Math.floor(G.xp/500)+1;
+    if(newLevel>G.level){ G.level=newLevel; showLevelUp(G.level); addLog('system',`[LEVEL UP] ¡Nivel ${G.level}!`); }
+    const bonusTxt=streakBonus?` (+${streakBonus} RACHA)`:'' ;
+    showToast(true,`+${total} pts${bonusTxt}`,'¡Acción correcta!',inc.edu.replace(/<[^>]+>/g,'').substring(0,80)+'...');
+    updateNexoSpeech('correct','¡Excelente decisión, ingeniero! Sistema estabilizando.');
+    addLog('success',`[RESUELTO] ${inc.title} — ${action.toUpperCase()}. +${total} pts`);
+    setEdu(inc.edu, inc.tags);
+    updateUI();
+    if(!checkGameOver()) resolveIncidentUI(true);
+  } else {
+    G.score=Math.max(0,G.score-50); G.streak=0; G.failed++;
+    p.lives = (typeof p.lives === 'number' ? p.lives : 3) - 1;
+    if(p.lives <= 0){ p.eliminated = true; }
+    G.cpu=Math.min(G.cpu+12,99); G.ram=Math.min(G.ram+10,99);
+    G.users=Math.max(G.users-300,0); G.uptime=Math.max(G.uptime-2,0);
+    const lifeText = p.lives <= 0 ? ' El jugador perdió todas sus vidas.' : ' Quedan ' + p.lives + ' vidas.';
+    addLog('error',`[ERROR] Acción incorrecta: ${action.toUpperCase()}. -50 pts.${lifeText}`);
+    updateUI();
+    if(!checkGameOver()){
+      if(p.eliminated){
+        triggerGameOver('fails');
+      } else {
+        // Show explanation of correct answer
+        showWrongOverlay(inc, false);
+      }
+    }
+  }
+}
+
+function resolveIncidentUI(correct){
+  G.incident=null;
+  document.getElementById('incidentPanel').classList.remove('active');
+  document.getElementById('incidentTag').innerHTML='⬤ SISTEMA ESTABLE';
+  document.getElementById('incidentTag').className='incident-tag stable';
+  document.getElementById('incidentTitle').textContent=correct?'✅ Incidente resuelto correctamente':'⚠️ Fallo gestionado — sistema degradado';
+  document.getElementById('incidentDesc').textContent=correct?'La infraestructura se estabilizó. Buen trabajo, ingeniero.':'La acción incorrecta empeoró la situación. Aprende del fallo.';
+  document.getElementById('incidentHint').innerHTML=`<strong>📡 NEXO:</strong> Próximo evento en unos segundos...`;
+  document.getElementById('countdown').textContent='--';
+  document.getElementById('countdown').className='countdown';
+  document.getElementById('timerFill').style.width='100%';
+  document.getElementById('timerFill').style.background='var(--yellow)';
+  const delay=Math.max(5000-G.level*300,2000);
+  scheduleIncident(delay);
+  updateAdminPanel();
+}
+
+function enableButtons(enable){ document.querySelectorAll('.action-btn').forEach(btn=>{ btn.disabled=!enable; }); }
+
+// ===== GAME OVER =====
+function checkGameOver(){
+  const p = PLAYERS[currentPlayerIdx];
+  if(p && p.lives > 0) return false;
+  if(G.cpu>=95||G.ram>=96||G.uptime<=0){ triggerGameOver(); return true; }
+  return false;
+}
+
+function triggerGameOver(reason){
+  G.running=false; clearAllTimers();
+  // Save player result
+  const p = PLAYERS[currentPlayerIdx];
+  p.score = G.score; p.solved = G.solved; p.failed = G.failed; p.time = G.gameTimer; p.maxStreak = G.maxStreak; p.played = true;
+
+  const min=Math.floor(G.gameTimer/60), sec=G.gameTimer%60;
+  document.getElementById('goScore').textContent=G.score.toLocaleString();
+  document.getElementById('goTime').textContent=`${min}:${sec.toString().padStart(2,'0')}`;
+  document.getElementById('goSolved').textContent=G.solved;
+
+  let msg,char,title;
+  if(reason==='fails'){
+    char='💥';
+    title='JUGADOR ELIMINADO';
+    msg='El jugador acumuló 3 fallos seguidos y perdió la ronda. Pasa al siguiente jugador.';
+  } else if(G.score>2000){char='🏆';title='¡SRE SENIOR!';msg='Eres un verdadero <strong>SRE Senior</strong>. Tu capacidad de respuesta y conocimiento cloud es excepcional.';}
+  else if(G.score>1000){char='💪';title='BUEN TRABAJO';msg='Eres un sólido <strong>DevOps Engineer</strong>. Con más práctica llegarás al nivel Senior.';}
+  else if(G.score>500){char='📚';title='EN PROGRESO';msg='Vas por buen camino, <strong>Junior Engineer</strong>. Sigue estudiando los conceptos que NEXO te explicó.';}
+  else{char='🌱';title='SIGUE INTENTANDO';msg='Cada experto fue principiante. Vuelve a intentarlo: esta vez <strong>lee las pistas con atención</strong>.';}
+
+  document.getElementById('goChar').textContent=char;
+  document.getElementById('goTitle').textContent='SISTEMA CAÍDO';
+  document.getElementById('goSubtitle').textContent=`${title} — @${p.username} · ${min}:${sec.toString().padStart(2,'0')} · ${G.solved}/${G.solved+G.failed} correctos`;
+  document.getElementById('goMessage').innerHTML=msg;
+
+  const ach=[];
+  if(G.maxStreak>=3)ach.push('🔥 Racha x3');if(G.maxStreak>=5)ach.push('⚡ Racha x5');if(G.maxStreak>=10)ach.push('🌟 Racha x10');
+  if(G.solved>=5)ach.push('✅ 5 resueltos');if(G.solved>=10)ach.push('🏆 10 resueltos');if(G.solved>=20)ach.push('👑 20 resueltos');
+  if(G.score>1000)ach.push('💎 +1000 pts');if(G.score>3000)ach.push('🔮 +3000 pts');
+  if(G.failed===0&&G.solved>0)ach.push('🎯 Sin errores');
+  document.getElementById('achievements').innerHTML=ach.map(a=>`<div class="achievement">${a}</div>`).join('');
+
+  // Next section
+  const nextSection = document.getElementById('goNextSection');
+  const nextIdx = currentPlayerIdx+1;
+  if(nextIdx < PLAYERS.length){
+    const nextP = PLAYERS[nextIdx];
+    nextSection.innerHTML=`
+      <div style="margin-bottom:0.8rem;color:var(--text-dim);font-size:0.85rem;">Siguiente jugador:</div>
+      <div style="font-family:var(--font-title);font-size:1.5rem;color:var(--cyan);margin-bottom:1rem;">@${nextP.username} — ${nextP.name}</div>
+      <button class="btn-restart" style="background:var(--cyan);color:var(--bg);" onclick="goToNextPlayer()">➡ SIGUIENTE TURNO</button>`;
+  } else {
+    nextSection.innerHTML=`<button class="btn-restart" style="background:var(--yellow);color:var(--bg);font-size:1.1rem;" onclick="showPodium()">🏆 VER PODIO FINAL</button>`;
+  }
+  setTimeout(()=>setScreen('screen-gameover'),800);
+}
+
+function goToNextPlayer(){
+  currentPlayerIdx++;
+  const nextP = PLAYERS[currentPlayerIdx];
+  if(nextP){
+    nextP.lives = 3;
+    nextP.consecutiveFails = 0;
+    nextP.eliminated = false;
+  }
+  showTurnScreen(currentPlayerIdx);
+}
+
+// ===== PODIO =====
+function showPodium(){
+  setScreen('screen-podium');
+  const sorted = [...PLAYERS].map((p,i)=>({...p,origIdx:i})).sort((a,b)=>b.score-a.score);
+  renderPodiumStage(sorted);
+  renderPodiumList(sorted);
+  launchConfetti();
+}
+
+function renderPodiumStage(sorted){
+  const stage = document.getElementById('podiumStage');
+  stage.innerHTML='';
+  // Order: 2nd, 1st, 3rd
+  const order = sorted.length>=3 ? [sorted[1],sorted[0],sorted[2]] : sorted.length===2 ? [sorted[1],sorted[0]] : [sorted[0]];
+  const blockClasses = sorted.length>=3 ? ['podium-block-2','podium-block-1','podium-block-3'] : ['podium-block-2','podium-block-1'];
+  const scoreColors = ['#aaa','var(--yellow)','var(--orange)'];
+  const medals = ['🥈','🥇','🥉'];
+  order.forEach((p,i)=>{
+    const displayRank = i===1 ? 1 : i===0 ? 2 : 3;
+    const col = document.createElement('div');
+    col.className=`podium-col podium-col-${displayRank}`;
+    const delay = i*0.2;
+    col.style.animation=`fadeSlide 0.6s ${delay}s ease both`;
+    col.innerHTML=`
+      <div class="podium-avatar" style="animation-delay:${delay+0.5}s">${getPlayerEmoji(p.origIdx)}</div>
+      <div class="podium-player-name">${p.name}</div>
+      <div class="podium-username">@${p.username}</div>
+      <div class="podium-score" style="color:${scoreColors[i]||'var(--cyan)'}">
+        ${p.score.toLocaleString()} pts
+      </div>
+      <div class="${blockClasses[i]||'podium-block-3'} podium-block">${medals[i]||`#${displayRank}`}</div>`;
+    stage.appendChild(col);
+  });
+}
+
+function renderPodiumList(sorted){
+  const list = document.getElementById('podiumList');
+  list.innerHTML='';
+  // Animate overtakes: show players in playing order first, then animate to sorted order
+  const playOrder = [...PLAYERS].map((p,i)=>({...p,origIdx:i}));
+  
+  // First render in play order
+  playOrder.forEach((p,i)=>{
+    const row = document.createElement('div');
+    row.className='podium-lb-row';
+    row.id=`plb_${p.origIdx}`;
+    const rank = sorted.findIndex(s=>s.origIdx===p.origIdx);
+    const posLabel = rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':`#${rank+1}`;
+    const min=Math.floor(p.time/60), sec=p.time%60;
+    row.innerHTML=`
+      <div class="podium-lb-pos">${i+1}</div>
+      <div class="podium-lb-info">
+        <div class="podium-lb-uname">@${p.username}</div>
+        <div class="podium-lb-pname">${p.name}</div>
+        <div class="podium-lb-stats">⏱ ${min}:${sec.toString().padStart(2,'0')} · ✅ ${p.solved} correctos · ❌ ${p.failed} errores · 🔥 Racha máx: ${p.maxStreak}</div>
+      </div>
+      <div class="podium-lb-score">${p.score.toLocaleString()}</div>`;
+    list.appendChild(row);
+  });
+
+  // Then animate to sorted order with overtake effects
+  setTimeout(()=>{
+    animateLeaderboard(playOrder, sorted, list);
+  }, 1000);
+}
+
+function animateLeaderboard(fromOrder, toOrder, container){
+  // Calculate positions
+  const rowHeight = 80; // approximate
+  toOrder.forEach((targetP, targetRank)=>{
+    const fromRank = fromOrder.findIndex(p=>p.origIdx===targetP.origIdx);
+    if(fromRank === targetRank) return; // no move needed
+
+    // Highlight overtaking rows
+    const row = document.getElementById(`plb_${targetP.origIdx}`);
+    if(!row) return;
+
+    const delay = targetRank * 300;
+    setTimeout(()=>{
+      // Update position number with animation
+      const posEl = row.querySelector('.podium-lb-pos');
+      posEl.style.transition='all 0.5s ease';
+      const medals=['🥇','🥈','🥉'];
+      posEl.textContent = medals[targetRank] || `#${targetRank+1}`;
+      posEl.style.color = targetRank===0?'var(--yellow)':targetRank===1?'#aaa':targetRank===2?'var(--orange)':'var(--text-dim)';
+
+      // Move row to correct position
+      row.classList.add('overtake');
+      container.insertBefore(row, container.children[targetRank]);
+      setTimeout(()=>row.classList.remove('overtake'), 800);
+    }, delay);
+  });
+}
+
+function launchConfetti(){
+  const colors=['#00f5ff','#ffd700','#ff3d3d','#00ff88','#b060ff','#ff8c00'];
+  for(let i=0;i<60;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='confetti-piece';
+      el.style.cssText=`left:${Math.random()*100}%;background:${colors[Math.floor(Math.random()*colors.length)]};
+        width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;
+        animation-duration:${2+Math.random()*3}s;animation-delay:0s;
+        border-radius:${Math.random()>0.5?'50%':'2px'};`;
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(), 5000);
+    }, i*80);
+  }
+}
+
+function resetToLobby(){
+  PLAYERS=[]; currentPlayerIdx=0; allDone=false;
+  setScreen('screen-lobby');
+}
+
+function restartGame(){ setScreen('screen-intro'); }
+function quitToMenu(){ clearAllTimers(); G.running=false; document.getElementById('pauseOverlay').classList.remove('show'); setScreen('screen-intro'); }
+
+// ===== UI =====
+function updateUI(){
+  G.cpu=Math.round(Math.min(Math.max(G.cpu,0),100));
+  G.ram=Math.round(Math.min(Math.max(G.ram,0),100));
+  G.net=Math.round(Math.min(Math.max(G.net,0),100));
+  document.getElementById('cpuVal').textContent=G.cpu+'%';
+  document.getElementById('ramVal').textContent=G.ram+'%';
+  document.getElementById('netVal').textContent=G.net+'ms';
+  document.getElementById('cpuBar').style.width=G.cpu+'%';
+  document.getElementById('ramBar').style.width=G.ram+'%';
+  document.getElementById('netBar').style.width=Math.min(G.net*2,100)+'%';
+  const cpuCard=document.getElementById('mcpu');
+  cpuCard.className='metric-card'+(G.cpu>=90?' critical':G.cpu>=70?' warning':'');
+  const ramCard=document.getElementById('mram');
+  ramCard.className='metric-card'+(G.ram>=90?' critical':G.ram>=75?' warning':'');
+  document.getElementById('cpuVal').style.color=G.cpu>=90?'var(--red)':G.cpu>=70?'var(--yellow)':'var(--cyan)';
+  document.getElementById('ramVal').style.color=G.ram>=90?'var(--red)':G.ram>=75?'var(--yellow)':'var(--purple)';
+  const dot=document.getElementById('statusDot'),st=document.getElementById('statusText'),si=document.getElementById('statusInfo');
+  if(G.cpu>=80||G.ram>=85){ dot.style.background='var(--red)'; st.textContent='CRÍTICO'; st.style.color='var(--red)'; si.textContent='⚠️ Riesgo de colapso — actúa YA'; }
+  else if(G.cpu>=60||G.ram>=70){ dot.style.background='var(--yellow)'; st.textContent='ADVERTENCIA'; st.style.color='var(--yellow)'; si.textContent='Métricas elevadas — monitoreo activo'; }
+  else{ dot.style.background='var(--green)'; st.textContent='SISTEMA ESTABLE'; st.style.color='var(--green)'; si.textContent='Todos los servicios operativos'; }
+  document.getElementById('usersVal').textContent=G.users.toLocaleString();
+  document.getElementById('scoreVal').textContent=G.score.toLocaleString();
+  document.getElementById('levelVal').textContent=G.level;
+  document.getElementById('uptimeVal').textContent=G.uptime+'%';
+  document.getElementById('streakVal').textContent=`🔥${G.streak}`;
+  const currentPlayer = PLAYERS[currentPlayerIdx];
+  if(currentPlayer){
+    document.getElementById('currentPlayerBadge').textContent = `👤 @${currentPlayer.username} · Vidas: ${currentPlayer.lives ?? 3}`;
+  }
+  document.getElementById('streakInfo').textContent=G.streak>=3?`¡Racha de ${G.streak}! +50% bonus activo`:'Resuelve 3 seguidos para bonus';
+  const xpInLevel=G.xp%500;
+  document.getElementById('xpFill').style.width=Math.min((xpInLevel/500)*100,100)+'%';
+  document.getElementById('xpText').textContent=`${G.xp} XP total`;
+  if(G.cpu>=80||G.ram>=85) updateNexoMood('critical');
+  else if(G.cpu>=60||G.ram>=70) updateNexoMood('warning');
+  else updateNexoMood('stable');
+}
+
+function updateNexoSpeech(state,msg){
+  const sb=document.getElementById('speechBubble');
+  sb.className='speech-bubble animate-in'; sb.innerHTML=msg;
+  const colors={correct:'var(--green-dim)',wrong:'var(--red-dim)',critical:'var(--red-dim)',warning:'var(--yellow-dim)',stable:'var(--cyan-dim)'};
+  sb.style.borderColor=colors[state]||'var(--cyan-dim)';
+}
+function updateNexoMood(m){
+  const mood=document.getElementById('charMood');
+  if(m==='critical'){mood.textContent='😰 ¡Sistemas al límite!';mood.style.color='var(--red)';}
+  else if(m==='warning'){mood.textContent='😟 Métricas preocupantes...';mood.style.color='var(--yellow)';}
+  else{mood.textContent='😊 Sistemas estables...';mood.style.color='var(--green)';}
+}
+function setEdu(content,tags){
+  document.getElementById('eduContent').innerHTML=content;
+  document.getElementById('eduTags').innerHTML=tags.map(t=>`<span class="edu-tag">${t}</span>`).join('');
+}
+function unlockSkill(skillId){
+  const el=document.getElementById(skillId);
+  if(el){ el.classList.add('unlocked'); addLog('system',`[SKILL] Desbloqueada: ${el.textContent.trim()}`); }
+}
+function addLog(type,msg){
+  const logs=document.getElementById('logs');
+  const now=new Date();
+  const t=`${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+  const div=document.createElement('div');
+  div.className=`log-line log-${type}`;
+  div.innerHTML=`<span class="log-time">[${t}]</span><span class="log-msg">${msg}</span>`;
+  logs.appendChild(div); logs.scrollTop=logs.scrollHeight;
+  while(logs.children.length>100) logs.removeChild(logs.firstChild);
+}
+let toastTimer=null;
+function showToast(success,points,title,msg){
+  const toast=document.getElementById('toast');
+  document.getElementById('toastEmoji').textContent=success?'✅':'❌';
+  const tt=document.getElementById('toastTitle'); tt.textContent=title; tt.className=`ft-title ${success?'success':'error'}`;
+  document.getElementById('toastMsg').textContent=(msg||'').substring(0,90)+(msg&&msg.length>90?'...':'');
+  const pts=document.getElementById('toastPts'); pts.textContent=points; pts.className=`ft-points ${success?'pos':'neg'}`;
+  toast.className=`feedback-toast show ${success?'success':'error'}`;
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ toast.className='feedback-toast'; },2500);
+}
+let levelupTimer=null;
+function showLevelUp(level){
+  const popup=document.getElementById('levelupPopup');
+  document.getElementById('levelupText').textContent=`¡Nivel ${level} alcanzado! Los incidentes son más frecuentes.`;
+  popup.classList.add('show');
+  if(levelupTimer) clearTimeout(levelupTimer);
+  levelupTimer=setTimeout(()=>popup.classList.remove('show'),3000);
+}
+function togglePause(){
+  if(!G.running) return;
+  if(G.paused) resumeGame(); else pauseGame();
+}
+function pauseGame(){
+  G.paused=true; clearInterval(G.timerInt); clearInterval(G.gameTimerInt);
+  document.getElementById('pauseOverlay').classList.add('show');
+}
+function resumeGame(){
+  G.paused=false; document.getElementById('pauseOverlay').classList.remove('show');
+  G.gameTimerInt=setInterval(tickGameTimer,1000);
+  if(G.incident&&G.timerVal>0) startIncidentTimer();
+}
+function setScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+document.addEventListener('keydown',(e)=>{
+  if(!G.running || !G.incident || G.paused) return;
+  const map={'1':'restart','2':'scale','3':'rollback','4':'loadbalancer','5':'database','6':'hotfix'};
+  if(map[e.key]) doAction(map[e.key]);
+  if(e.key==='p'||e.key==='P'||e.key==='Escape') togglePause();
+});
+
+// ===== INIT LOBBY =====
+setPlayerCount(2);
+</script>
+</body>
+</html>

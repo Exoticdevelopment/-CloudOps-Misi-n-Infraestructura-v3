@@ -2,6 +2,12 @@
 
 > **Juego educativo de ingeniería de software** — Toma decisiones reales de infraestructura cloud bajo presión, aprende conceptos DevOps y compite contra tus compañeros.
 
+<p align="center">
+  <a href="https://exoticdevelopment.github.io/cloudops-mision-infraestructura/"><img src="https://img.shields.io/badge/▶_JUGAR_AHORA-en_el_navegador-00e5ff?style=for-the-badge" alt="Jugar ahora"/></a>
+</p>
+
+![Incidente en curso: Terraform state bloqueado](docs/juego.png)
+
 ---
 
 ## 📖 Historia
@@ -22,7 +28,9 @@ El juego está diseñado para estudiantes de **Ingeniería de Software** como he
 
 ## 👥 Modos de Juego
 
-El juego soporta entre **1 y 4 jugadores** en modo multijugador por turnos:
+![Registro de jugadores](docs/lobby.png)
+
+El juego soporta entre **1 y 6 jugadores** en modo multijugador por turnos:
 
 - Cada jugador crea un nombre de usuario y alias.
 - El juego alterna turnos entre los jugadores.
@@ -98,7 +106,7 @@ Cada ronda presenta un **incidente real** con:
 
 ## 🧠 Catálogo de Incidentes
 
-El juego incluye **18 incidentes** basados en escenarios reales de producción:
+El juego incluye **19 incidentes** basados en escenarios reales de producción:
 
 | Incidente | Tecnología | Solución Correcta |
 |---|---|---|
@@ -157,15 +165,15 @@ El juego enseña y refuerza los siguientes conceptos de ingeniería de software:
 
 ## 🚀 Cómo Jugar
 
-1. Abre el archivo `JuegoIngSoftware3.html` en cualquier navegador web moderno.
-2. Selecciona el número de jugadores (1–4).
+1. Juega en línea en **[exoticdevelopment.github.io/cloudops-mision-infraestructura](https://exoticdevelopment.github.io/cloudops-mision-infraestructura/)**, o descarga el repo y abre `index.html` en cualquier navegador moderno.
+2. Selecciona el número de jugadores (1–6).
 3. Ingresa el nombre y usuario de cada jugador.
 4. Lee la introducción de NEXO y presiona **🚀 COMENZAR MISIÓN**.
 5. Cuando aparezca un incidente, lee el contexto y las pistas, y selecciona la acción correcta antes de que se agote el tiempo.
 6. Aprende del feedback educativo de NEXO tras cada decisión.
 7. ¡El jugador con mayor puntaje al final gana!
 
-> **No requiere instalación ni conexión a internet.** Es un archivo HTML autocontenido.
+> **No requiere instalación.** Es un solo archivo HTML autocontenido (sin internet solo se pierden las fuentes de Google).
 
 ---
 
